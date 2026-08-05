@@ -37,8 +37,8 @@ gamja can be configured via a [configuration file] and via [URL parameters].
 
 ## Contributing
 
-Send patches on [Codeberg], report bugs on the [issue tracker]. Discuss
-in [#soju on Libera Chat].
+This is a fork of [upstream gamja]. Send patches or report bugs on
+[Gitea]. Discuss in [#soju on Libera Chat].
 
 ## License
 
@@ -46,9 +46,10 @@ AGPLv3, see LICENSE.
 
 Copyright (C) 2020 The gamja Contributors
 
-[gamja]: https://codeberg.org/emersion/gamja
-[Codeberg]: https://codeberg.org/emersion/gamja
-[issue tracker]: https://codeberg.org/emersion/gamja/issues
+[gamja]: https://git.0bin.xyz/pegasus/gamja
+[upstream gamja]: https://codeberg.org/emersion/gamja
+[Gitea]: https://git.0bin.xyz/pegasus/gamja
+[issue tracker]: https://git.0bin.xyz/pegasus/gamja/issues
 [Parcel]: https://parceljs.org
 [configure an HTTP server]: doc/setup.md
 [configuration file]: doc/config-file.md
