@@ -55,5 +55,3 @@ Copyright (C) 2020 The gamja Contributors
 [configuration file]: doc/config-file.md
 [URL parameters]: doc/url-params.md
 [#soju on Libera Chat]: ircs://irc.libera.chat/#soju
-
-TEST
