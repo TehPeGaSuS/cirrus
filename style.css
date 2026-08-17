@@ -63,7 +63,7 @@ html, body {
 body {
 	display: grid;
 	grid-template-rows: auto 1fr max-content;
-	grid-template-columns: minmax(0, 260px) 1fr minmax(0, 260px);
+	grid-template-columns: max-content 1fr max-content;
 	font-family: monospace;
 }
 
@@ -114,6 +114,12 @@ button.danger:hover {
 	background: var(--main-background);
 	width: 100%;
 	height: 100%;
+
+	/* Capped so an empty panel (e.g. no member list for the active
+	 * buffer) doesn't reserve space, and a long channel/nick name can't
+	 * blow out the sidebar - but not on the mobile full-width overlay
+	 * below, which needs to grow past this. */
+	max-width: 260px;
 
 	background-color: var(--sidebar-background);
 	grid-column: 1;
@@ -342,6 +348,7 @@ button.danger:hover {
 	#buffer-list.expand {
 		z-index: 999;
 		grid-column: 1 / 4;
+		max-width: none;
 	}
 
 	#buffer-list.expand ul {
@@ -847,6 +854,7 @@ ul.switcher-list .server {
 		z-index: 999;
 		grid-column-start: 1;
 		grid-column-end: 4;
+		max-width: none;
 	}
 
 	#buffer-list.expand ul {
