@@ -435,14 +435,14 @@ class FoldGroup extends Component {
 		let server = this.props.server;
 
 		let onNickClick = this.props.onNickClick;
+		// Not clickable: this only builds the always-visible collapsed
+		// summary line, whose whole row is itself a click target for
+		// expanding/collapsing. A nested nick link there would either
+		// fight that click target or accidentally open a PM while the
+		// user is just trying to toggle the group.
 		function createNick(nick) {
-			return html`
-				<${Nick}
-					nick=${nick}
-					user=${server.users.get(nick)}
-					onClick=${() => onNickClick(nick)}
-				/>
-			`;
+			let colorIndex = djb2(nick) % 16 + 1;
+			return html`<span class="nick nick-${colorIndex}">${nick}</span>`;
 		}
 
 		let byCommand = {
