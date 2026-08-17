@@ -28,6 +28,7 @@ class Item {
 export const autoconnect = new Item("autoconnect");
 export const naggedProtocolHandler = new Item("naggedProtocolHandler");
 export const settings = new Item("settings");
+export const collapsedNetworks = new Item("collapsedNetworks");
 
 export class Buffer {
 	raw = new Item("buffers");

@@ -208,6 +208,7 @@ export default class App extends Component {
 			bufferList: false,
 			memberList: false,
 		},
+		collapsedNetworks: new Set(),
 	};
 	debug = !isProduction();
 	config = { ...baseConfig };
@@ -240,6 +241,7 @@ export default class App extends Component {
 		this.handleBufferListClose = this.handleBufferListClose.bind(this);
 		this.toggleBufferList = this.toggleBufferList.bind(this);
 		this.toggleMemberList = this.toggleMemberList.bind(this);
+		this.handleToggleNetworkCollapse = this.handleToggleNetworkCollapse.bind(this);
 		this.handleComposerSubmit = this.handleComposerSubmit.bind(this);
 		this.handleChannelClick = this.handleChannelClick.bind(this);
 		this.handleNickClick = this.handleNickClick.bind(this);
@@ -266,6 +268,7 @@ export default class App extends Component {
 			...this.state.settings,
 			...store.settings.load(),
 		};
+		this.state.collapsedNetworks = new Set(store.collapsedNetworks.load() || []);
 
 		this.bufferStore = new store.Buffer();
 
@@ -626,7 +629,7 @@ export default class App extends Component {
 			if (!buf) {
 				return;
 			}
-			return State.updateBuffer(state, buf.id, { unread: Unread.NONE });
+			return State.updateBuffer(state, buf.id, { unread: Unread.NONE, unreadCount: 0 });
 		}, () => {
 			if (!buf) {
 				return;
@@ -851,11 +854,15 @@ export default class App extends Component {
 		this.setBufferState(bufID, (buf) => {
 			// TODO: set unread if scrolled up
 			let unread = buf.unread;
+			let unreadCount = buf.unreadCount;
 			let prevReadReceipt = buf.prevReadReceipt;
 			let receipts = { [ReceiptType.DELIVERED]: receiptFromMessage(msg) };
 
 			if (this.state.activeBuffer !== buf.id || !document.hasFocus()) {
 				unread = Unread.union(unread, msgUnread);
+				if (msgUnread !== Unread.NONE) {
+					unreadCount++;
+				}
 			} else {
 				receipts[ReceiptType.READ] = receiptFromMessage(msg);
 			}
@@ -874,7 +881,7 @@ export default class App extends Component {
 			if (this.bufferStore.put(stored)) {
 				this.sendReadReceipt(client, stored);
 			}
-			return { unread, prevReadReceipt };
+			return { unread, unreadCount, prevReadReceipt };
 		}, () => {
 			if (msgUnread === Unread.HIGHLIGHT) {
 				this.updateDocumentTitle();
@@ -1794,6 +1801,19 @@ export default class App extends Component {
 		});
 	}
 
+	handleToggleNetworkCollapse(serverID) {
+		this.setState((state) => {
+			let collapsedNetworks = new Set(state.collapsedNetworks);
+			if (collapsedNetworks.has(serverID)) {
+				collapsedNetworks.delete(serverID);
+			} else {
+				collapsedNetworks.add(serverID);
+			}
+			store.collapsedNetworks.put(Array.from(collapsedNetworks));
+			return { collapsedNetworks };
+		});
+	}
+
 	closeBufferList() {
 		this.setState((state) => {
 			let openPanels = {
@@ -2452,8 +2472,10 @@ export default class App extends Component {
 					servers=${this.state.servers}
 					bouncerNetworks=${this.state.bouncerNetworks}
 					activeBuffer=${this.state.activeBuffer}
+					collapsedNetworks=${this.state.collapsedNetworks}
 					onBufferClick=${this.handleBufferListClick}
 					onBufferClose=${this.handleBufferListClose}
+					onToggleNetworkCollapse=${this.handleToggleNetworkCollapse}
 				/>
 				<button
 					class="expander"

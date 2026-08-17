@@ -379,6 +379,7 @@ export const State = {
 			messages: [],
 			redacted: new Set(),
 			unread: Unread.NONE,
+			unreadCount: 0,
 			prevReadReceipt: null,
 		});
 		bufferList = bufferList.sort((a, b) => compareBuffers(state, a, b));
