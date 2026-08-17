@@ -8,6 +8,7 @@ export default class SettingsForm extends Component {
 
 		this.state.secondsInTimestamps = props.settings.secondsInTimestamps;
 		this.state.bufferEvents = props.settings.bufferEvents;
+		this.state.sendUnknownCommands = props.settings.sendUnknownCommands;
 
 		this.handleInput = this.handleInput.bind(this);
 		this.handleSubmit = this.handleSubmit.bind(this);
@@ -95,6 +96,16 @@ export default class SettingsForm extends Component {
 						checked=${this.state.bufferEvents === "hide"}
 					/>
 					Hide chat events
+				</label>
+				<br/><br/>
+
+				<label>
+					<input
+						type="checkbox"
+						name="sendUnknownCommands"
+						checked=${this.state.sendUnknownCommands}
+					/>
+					Send unrecognized "/commands" to the server as-is (e.g. "/ns identify ...")
 				</label>
 				<br/><br/>
 

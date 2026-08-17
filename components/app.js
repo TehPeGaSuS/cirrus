@@ -1678,7 +1678,11 @@ export default class App extends Component {
 
 		let cmd = commands.get(name);
 		if (!cmd) {
-			this.showError(`Unknown command "${name}" (run "/help" to get a command list)`);
+			if (this.state.settings.sendUnknownCommands) {
+				this.sendRawCommand(name, args);
+			} else {
+				this.showError(`Unknown command "${name}" (run "/help" to get a command list)`);
+			}
 			return;
 		}
 
@@ -1688,6 +1692,38 @@ export default class App extends Component {
 			console.error(`Failed to execute command "${name}":`, error);
 			this.showError(error.message);
 		}
+	}
+
+	// Sends a slash command gamja doesn't know about verbatim to the
+	// server, like WeeChat's irc.network.send_unknown_commands. Lets
+	// e.g. "/ns identify ..." reach NickServ without gamja needing to
+	// know about every possible service command.
+	sendRawCommand(name, args) {
+		let buf = this.state.buffers.get(this.state.activeBuffer);
+		if (!buf) {
+			this.showError("Not in a buffer");
+			return;
+		}
+		let client = this.clients.get(buf.server);
+		if (!client) {
+			this.showError("Not connected to server");
+			return;
+		}
+
+		let raw = name.toUpperCase();
+		if (args.length > 0) {
+			raw += " " + args.join(" ");
+		}
+
+		let msg;
+		try {
+			msg = irc.parseMessage(raw);
+		} catch (error) {
+			this.showError(new Error("Failed to parse command", { cause: error }).message);
+			return;
+		}
+
+		client.send(msg);
 	}
 
 	privmsg(target, text) {
