@@ -1,4 +1,11 @@
 :root {
+	/* Lets native form controls (namely the <select> popup used by
+	 * ThemeSwitcher/SettingsForm, and scrollbars) follow the OS/browser's
+	 * own dark chrome instead of defaulting to a plain white popup no
+	 * matter what our own CSS says - our custom colors can style the
+	 * closed <select> itself, but not that popup. */
+	color-scheme: light dark;
+
 	--main-background: white;
 	--main-color: black;
 	--sidebar-background: #e3e3e3;
@@ -57,6 +64,7 @@
  * prefers-color-scheme-driven "Auto" behavior above regardless of OS
  * preference. */
 :root[data-theme="light"] {
+	color-scheme: light;
 	--main-background: white;
 	--main-color: black;
 	--sidebar-background: #e3e3e3;
@@ -79,6 +87,7 @@
 	--red: #db2626;
 }
 :root[data-theme="dark"] {
+	color-scheme: dark;
 	--main-background: #212529;
 	--main-color: #f8f9fa;
 	--sidebar-background: #131618;
@@ -101,6 +110,7 @@
 	--red: #fb615b;
 }
 :root[data-theme="discord"] {
+	color-scheme: dark;
 	--main-background: #313338;
 	--main-color: #dbdee1;
 	--sidebar-background: #2b2d31;
