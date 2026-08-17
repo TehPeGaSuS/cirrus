@@ -1,5 +1,6 @@
 import { html, Component, createRef } from "../lib/index.js";
 import linkify from "../lib/linkify.js";
+import PasswordInput from "./password-input.js";
 
 export default class ConnectForm extends Component {
 	state = {
@@ -116,8 +117,7 @@ export default class ConnectForm extends Component {
 			auth = html`
 				<label>
 					Password:<br/>
-					<input
-						type="password"
+					<${PasswordInput}
 						name="password"
 						value=${this.state.password}
 						disabled=${disabled}
@@ -212,8 +212,7 @@ export default class ConnectForm extends Component {
 
 					<label>
 						Server password:<br/>
-						<input
-							type="password"
+						<${PasswordInput}
 							name="pass"
 							value=${this.state.pass}
 							disabled=${disabled}

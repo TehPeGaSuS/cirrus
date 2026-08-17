@@ -1,4 +1,5 @@
 import { html, Component } from "../lib/index.js";
+import PasswordInput from "./password-input.js";
 
 export default class RegisterForm extends Component {
 	state = {
@@ -43,7 +44,7 @@ export default class RegisterForm extends Component {
 
 				<label>
 					Password:<br/>
-					<input type="password" name="password" value=${this.state.password} required/>
+					<${PasswordInput} name="password" value=${this.state.password} required/>
 				</label>
 				<br/><br/>
 

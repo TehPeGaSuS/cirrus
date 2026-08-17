@@ -1,4 +1,5 @@
 import { html, Component } from "../lib/index.js";
+import PasswordInput from "./password-input.js";
 
 const defaultParams = {
 	name: "",
@@ -131,7 +132,7 @@ export default class NetworkForm extends Component {
 
 					<label>
 						Server password:<br/>
-						<input type="password" name="pass" value=${this.state.pass} placeholder="None"/>
+						<${PasswordInput} name="pass" value=${this.state.pass} placeholder="None"/>
 					</label>
 					<br/>
 				</details>

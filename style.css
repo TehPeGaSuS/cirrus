@@ -566,6 +566,34 @@ form label input[type="checkbox"], form label input[type="radio"] {
 	margin-right: 0.5em;
 }
 
+.password-input {
+	position: relative;
+	display: block;
+	width: 100%;
+}
+.password-input input {
+	padding-right: 2em;
+}
+.password-toggle {
+	position: absolute;
+	top: 0;
+	right: 0;
+	width: 2em;
+	height: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	border: none;
+	background: transparent;
+	color: inherit;
+	opacity: 0.6;
+	cursor: pointer;
+}
+.password-toggle:hover {
+	opacity: 1;
+}
+
 a {
 	color: var(--green);
 }

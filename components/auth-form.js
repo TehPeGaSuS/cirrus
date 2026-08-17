@@ -1,4 +1,5 @@
 import { html, Component } from "../lib/index.js";
+import PasswordInput from "./password-input.js";
 
 export default class NetworkForm extends Component {
 	state = {
@@ -40,7 +41,7 @@ export default class NetworkForm extends Component {
 
 				<label>
 					Password:<br/>
-					<input type="password" name="password" value=${this.state.password} required autofocus/>
+					<${PasswordInput} name="password" value=${this.state.password} required autofocus/>
 				</label>
 				<br/><br/>
 
