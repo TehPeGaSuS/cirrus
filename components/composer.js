@@ -44,6 +44,14 @@ export default class Composer extends Component {
 	lastAutocomplete = null;
 	uploadCount = 0;
 	uploadAbortController = null;
+	// Per-buffer input history, keyed by buffer ID. Kept outside of state
+	// since it doesn't need to trigger re-renders on its own.
+	history = new Map();
+	// Per-buffer in-progress history navigation, keyed by buffer ID. Holds
+	// { index, draft } while the user is cycling through history with
+	// Up/Down; absent when not navigating.
+	historyNav = new Map();
+	maxHistoryLen = 100;
 
 	constructor(props) {
 		super(props);
@@ -51,6 +59,7 @@ export default class Composer extends Component {
 		this.handleInput = this.handleInput.bind(this);
 		this.handleSubmit = this.handleSubmit.bind(this);
 		this.handleInputKeyDown = this.handleInputKeyDown.bind(this);
+		this.handleHistoryKeyDown = this.handleHistoryKeyDown.bind(this);
 		this.handleInputPaste = this.handleInputPaste.bind(this);
 		this.handleDragEnter = this.handleDragEnter.bind(this);
 		this.handleDragLeave = this.handleDragLeave.bind(this);
@@ -66,19 +75,102 @@ export default class Composer extends Component {
 	handleInput(event) {
 		this.setState({ [event.target.name]: event.target.value });
 
+		if (event.target.name === "text" && this.props.buffer) {
+			// The user is editing directly rather than cycling through
+			// history: drop any in-progress navigation for this buffer, so
+			// the next Up press starts fresh from the current text.
+			this.historyNav.delete(this.props.buffer.id);
+		}
+
 		if (this.props.readOnly && event.target.name === "text" && !event.target.value) {
 			event.target.blur();
 		}
 	}
 
+	pushHistory(id, text) {
+		let history = this.history.get(id);
+		if (!history) {
+			history = [];
+			this.history.set(id, history);
+		}
+		if (history[history.length - 1] !== text) {
+			history.push(text);
+		}
+		if (history.length > this.maxHistoryLen) {
+			history.splice(0, history.length - this.maxHistoryLen);
+		}
+		this.historyNav.delete(id);
+	}
+
 	handleSubmit(event) {
 		event.preventDefault();
-		this.props.onSubmit(this.state.text);
+		let text = this.state.text;
+		this.props.onSubmit(text);
+		if (this.props.buffer && text.trim()) {
+			this.pushHistory(this.props.buffer.id, text);
+		}
 		this.setState({ text: "" });
+	}
+
+	// Cycle through this buffer's input history on Up/Down. While
+	// navigating, the text the user had typed before pressing Up is stashed
+	// so that pressing Down back past the most recent history entry
+	// restores it.
+	handleHistoryKeyDown(event) {
+		let buffer = this.props.buffer;
+		if (!buffer) {
+			return;
+		}
+
+		let input = event.target;
+		if (input.selectionStart !== input.selectionEnd) {
+			return;
+		}
+
+		let history = this.history.get(buffer.id) || [];
+		if (history.length === 0) {
+			return;
+		}
+
+		let nav = this.historyNav.get(buffer.id);
+		if (event.key === "ArrowUp") {
+			if (nav === undefined) {
+				nav = { index: history.length, draft: this.state.text };
+			}
+			if (nav.index <= 0) {
+				return;
+			}
+			nav.index--;
+		} else { // ArrowDown
+			if (nav === undefined || nav.index >= history.length) {
+				return;
+			}
+			nav.index++;
+		}
+
+		event.preventDefault();
+
+		let text;
+		if (nav.index >= history.length) {
+			text = nav.draft;
+			this.historyNav.delete(buffer.id);
+		} else {
+			text = history[nav.index];
+			this.historyNav.set(buffer.id, nav);
+		}
+
+		this.setState({ text }, () => {
+			input.selectionStart = input.selectionEnd = input.value.length;
+		});
 	}
 
 	handleInputKeyDown(event) {
 		let input = event.target;
+
+		if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+			this.handleHistoryKeyDown(event);
+			return;
+		}
 
 		if (!this.props.autocomplete || event.key !== "Tab") {
 			return;

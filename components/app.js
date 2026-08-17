@@ -2451,6 +2451,7 @@ export default class App extends Component {
 			<${Composer}
 				ref=${this.composer}
 				client=${activeClient}
+				buffer=${activeBuffer}
 				readOnly=${composerReadOnly}
 				onSubmit=${this.handleComposerSubmit}
 				onError=${this.showError}
