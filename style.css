@@ -525,6 +525,21 @@ details summary[role="button"] {
 	white-space: pre-wrap;
 	overflow: auto;
 }
+#buffer .foldgroup-summary {
+	cursor: pointer;
+}
+#buffer .foldgroup-summary:hover {
+	background-color: var(--buffer-button-background-hover);
+}
+#buffer .foldgroup-toggle {
+	display: inline-block;
+	width: 1em;
+	opacity: 0.6;
+}
+#buffer .foldgroup > .logline:not(.foldgroup-summary) {
+	padding-left: 1em;
+	opacity: 0.85;
+}
 #buffer .talk, #buffer .motd, #buffer .nag {
 	color: var(--main-color);
 }

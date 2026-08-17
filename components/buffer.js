@@ -417,9 +417,16 @@ function createNickList(nicks, createNick) {
 }
 
 class FoldGroup extends Component {
-	shouldComponentUpdate(nextProps) {
+	state = { expanded: false };
+
+	shouldComponentUpdate(nextProps, nextState) {
 		return this.props.messages[0] !== nextProps.messages[0] ||
-			this.props.messages[this.props.messages.length - 1] !== nextProps.messages[nextProps.messages.length - 1];
+			this.props.messages[this.props.messages.length - 1] !== nextProps.messages[nextProps.messages.length - 1] ||
+			this.state.expanded !== nextState.expanded;
+	}
+
+	handleToggle() {
+		this.setState((state) => ({ expanded: !state.expanded }));
 	}
 
 	render() {
@@ -510,11 +517,45 @@ class FoldGroup extends Component {
 			];
 		}
 
+		let expanded = this.state.expanded;
+		let events = null;
+		if (expanded) {
+			events = msgs.map((msg) => html`
+				<${LogLine}
+					key=${"msg-" + msg.key}
+					message=${msg}
+					buffer=${buf}
+					server=${server}
+					redacted=${buf.redacted.has(msg.tags.msgid)}
+					onChannelClick=${this.props.onChannelClick}
+					onNickClick=${onNickClick}
+					onVerifyClick=${this.props.onVerifyClick}
+				/>
+			`);
+		}
+
 		return html`
-			<div class="logline" data-key=${msgs[0].key} role="listitem">
-				${timestamp}
-				${" "}
-				${content}
+			<div class="foldgroup">
+				<div
+					class="logline foldgroup-summary"
+					data-key=${msgs[0].key}
+					role="listitem"
+					tabindex="0"
+					aria-expanded=${expanded}
+					onClick=${() => this.handleToggle()}
+					onKeyDown=${(event) => {
+						if (event.key === "Enter" || event.key === " ") {
+							event.preventDefault();
+							this.handleToggle();
+						}
+					}}
+				>
+					<span class="foldgroup-toggle">${expanded ? "▾" : "▸"}</span>
+					${timestamp}
+					${" "}
+					${content}
+				</div>
+				${events}
 			</div>
 		`;
 	}
@@ -791,6 +832,8 @@ export default class Buffer extends Component {
 					buffer=${buf}
 					server=${server}
 					onNickClick=${onNickClick}
+					onChannelClick=${onChannelClick}
+					onVerifyClick=${onVerifyClick}
 				/>
 			`;
 		}
