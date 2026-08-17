@@ -26,6 +26,13 @@ export default function BufferHeader(props) {
 		fullyConnected = fullyConnected && props.bouncerNetwork.state === "connected";
 	}
 
+	let settingsButton = html`
+		<button
+			key="settings"
+			onClick="${props.onOpenSettings}"
+		>Settings</button>
+	`;
+
 	let description = null, actions = [];
 	switch (props.buffer.type) {
 	case BufferType.SERVER:
@@ -77,12 +84,6 @@ export default function BufferHeader(props) {
 				onClick=${props.onReconnect}
 			>Reconnect</button>
 		`;
-		let settingsButton = html`
-			<button
-				key="settings"
-				onClick="${props.onOpenSettings}"
-			>Settings</button>
-		`;
 
 		if (props.server.isBouncer) {
 			if (props.server.bouncerNetID) {
@@ -97,6 +98,7 @@ export default function BufferHeader(props) {
 						>Manage network</button>
 					`);
 				}
+				actions.push(settingsButton);
 			} else {
 				if (fullyConnected) {
 					actions.push(html`
@@ -148,6 +150,7 @@ export default function BufferHeader(props) {
 				>Close</button>
 			`);
 		}
+		actions.push(settingsButton);
 		break;
 	case BufferType.NICK:
 		if (props.user) {
@@ -203,13 +206,14 @@ export default function BufferHeader(props) {
 			description = html`<${NickStatus} status=${status}/> ${realname} ${details}`;
 		}
 
-		actions = html`
+		actions.push(html`
 			<button
 				key="close"
 				class="danger"
 				onClick=${props.onClose}
 			>Close</button>
-		`;
+		`);
+		actions.push(settingsButton);
 		break;
 	}
 
