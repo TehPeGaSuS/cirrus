@@ -25,6 +25,10 @@
 }
 
 @media (prefers-color-scheme: dark) {
+	/* Only applies when no explicit theme override is set below (an
+	 * attribute selector like :root[data-theme="light"] is always more
+	 * specific than a bare :root, even inside a media query, so it wins
+	 * regardless of source order). */
 	:root {
 		--main-background: #212529;
 		--main-color: #f8f9fa;
@@ -47,6 +51,79 @@
 		--gray: #979797;
 		--red: #fb615b;
 	}
+}
+
+/* Explicit theme overrides (Settings > Theme), taking priority over the
+ * prefers-color-scheme-driven "Auto" behavior above regardless of OS
+ * preference. */
+:root[data-theme="light"] {
+	--main-background: white;
+	--main-color: black;
+	--sidebar-background: #e3e3e3;
+	--network-header-background: #d2d2d2;
+	--expander-background: #b5b5b5;
+	--expander-background-hover: #a6a6a6;
+
+	--button-background: #545499;
+	--button-background-hover: #00007C;
+	--button-border: #e3e3e3;
+
+	--danger-button-background: #db2626;
+	--danger-button-background-hover: #B20000;
+	--danger-button-border: #e3e3e3;
+
+	--buffer-button-background-hover: #e3e3e3;
+
+	--green: green;
+	--gray: #4a4a4a;
+	--red: #db2626;
+}
+:root[data-theme="dark"] {
+	--main-background: #212529;
+	--main-color: #f8f9fa;
+	--sidebar-background: #131618;
+	--network-header-background: #1d2124;
+	--expander-background: #424446;
+	--expander-background-hover: #2a2d2f;
+
+	--button-background: #282879;
+	--button-background-hover: #00007C;
+	--button-border: #131618;
+
+	--danger-button-background: #B20000;
+	--danger-button-background-hover: red;
+	--danger-button-border: #131618;
+
+	--buffer-button-background-hover: #131618;
+
+	--green: #53b266;
+	--gray: #979797;
+	--red: #fb615b;
+}
+:root[data-theme="discord"] {
+	--main-background: #313338;
+	--main-color: #dbdee1;
+	--sidebar-background: #2b2d31;
+	--network-header-background: #232428;
+	--expander-background: #232428;
+	--expander-background-hover: #1e1f22;
+	--expander-border: #1e1f22;
+
+	--button-color: #ffffff;
+	--button-background: #5865f2;
+	--button-background-hover: #4752c4;
+	--button-border: #2b2d31;
+
+	--danger-button-color: #ffffff;
+	--danger-button-background: #da373c;
+	--danger-button-background-hover: #a12828;
+	--danger-button-border: #2b2d31;
+
+	--buffer-button-background-hover: #393c41;
+
+	--green: #23a55a;
+	--gray: #949ba4;
+	--red: #f23f42;
 }
 
 html {

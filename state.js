@@ -251,6 +251,7 @@ export const State = {
 				secondsInTimestamps: true,
 				bufferEvents: BufferEventsDisplayMode.FOLD,
 				sendUnknownCommands: false,
+				theme: "auto",
 			},
 		};
 	},

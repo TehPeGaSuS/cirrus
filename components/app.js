@@ -52,6 +52,14 @@ const configPromise = fetch("./config.json")
 
 const CHATHISTORY_MAX_SIZE = 4000;
 
+function applyTheme(theme) {
+	if (!theme || theme === "auto") {
+		document.documentElement.removeAttribute("data-theme");
+	} else {
+		document.documentElement.setAttribute("data-theme", theme);
+	}
+}
+
 function isProduction() {
 	// NODE_ENV is set by the Parcel build system
 	try {
@@ -269,6 +277,7 @@ export default class App extends Component {
 			...store.settings.load(),
 		};
 		this.state.collapsedNetworks = new Set(store.collapsedNetworks.load() || []);
+		applyTheme(this.state.settings.theme);
 
 		this.bufferStore = new store.Buffer();
 
@@ -2132,6 +2141,7 @@ export default class App extends Component {
 	handleSettingsChange(settings) {
 		store.settings.put(settings);
 		this.setState({ settings });
+		applyTheme(settings.theme);
 	}
 
 	handleSettingsDisconnect() {

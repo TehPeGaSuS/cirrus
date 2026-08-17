@@ -9,6 +9,7 @@ export default class SettingsForm extends Component {
 		this.state.secondsInTimestamps = props.settings.secondsInTimestamps;
 		this.state.bufferEvents = props.settings.bufferEvents;
 		this.state.sendUnknownCommands = props.settings.sendUnknownCommands;
+		this.state.theme = props.settings.theme;
 
 		this.handleInput = this.handleInput.bind(this);
 		this.handleSubmit = this.handleSubmit.bind(this);
@@ -58,6 +59,17 @@ export default class SettingsForm extends Component {
 
 		return html`
 			<form onInput=${this.handleInput} onSubmit=${this.handleSubmit}>
+				<label>
+					Theme:
+					<select name="theme">
+						<option value="auto" selected=${this.state.theme === "auto"}>Auto (follow system)</option>
+						<option value="light" selected=${this.state.theme === "light"}>Light</option>
+						<option value="dark" selected=${this.state.theme === "dark"}>Dark</option>
+						<option value="discord" selected=${this.state.theme === "discord"}>Discord-ish</option>
+					</select>
+				</label>
+				<br/><br/>
+
 				<label>
 					<input
 						type="checkbox"
