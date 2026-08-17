@@ -7,6 +7,7 @@ import BufferHeader from "./buffer-header.js";
 import MemberList from "./member-list.js";
 import ConfirmOpenBuffer from "./confirm-open-buffer.js";
 import ConnectForm from "./connect-form.js";
+import ThemeSwitcher from "./theme-switcher.js";
 import JoinForm from "./join-form.js";
 import Help from "./help.js";
 import NetworkForm from "./network-form.js";
@@ -267,6 +268,7 @@ export default class App extends Component {
 		this.handleVerifySubmit = this.handleVerifySubmit.bind(this);
 		this.handleOpenSettingsClick = this.handleOpenSettingsClick.bind(this);
 		this.handleSettingsChange = this.handleSettingsChange.bind(this);
+		this.handleThemeSwitcherChange = this.handleThemeSwitcherChange.bind(this);
 		this.handleSettingsDisconnect = this.handleSettingsDisconnect.bind(this);
 		this.handleSwitchSubmit = this.handleSwitchSubmit.bind(this);
 		this.handleWindowFocus = this.handleWindowFocus.bind(this);
@@ -2144,6 +2146,10 @@ export default class App extends Component {
 		applyTheme(settings.theme);
 	}
 
+	handleThemeSwitcherChange(theme) {
+		this.handleSettingsChange({ ...this.state.settings, theme });
+	}
+
 	handleSettingsDisconnect() {
 		this.dismissDialog();
 		this.disconnectAll();
@@ -2260,6 +2266,10 @@ export default class App extends Component {
 			let connecting = status === ServerStatus.CONNECTING || status === ServerStatus.REGISTERING;
 			return html`
 				<section id="connect">
+					<${ThemeSwitcher}
+						theme=${this.state.settings.theme}
+						onChange=${this.handleThemeSwitcherChange}
+					/>
 					<${ConnectForm}
 						error=${this.state.error}
 						params=${this.state.connectParams}
