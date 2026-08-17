@@ -2,6 +2,7 @@
 	--main-background: white;
 	--main-color: black;
 	--sidebar-background: #e3e3e3;
+	--network-header-background: #d2d2d2;
 	--expander-background: #b5b5b5;
 	--expander-background-hover: #a6a6a6;
 	--expander-border: #6c6c6c;
@@ -28,6 +29,7 @@
 		--main-background: #212529;
 		--main-color: #f8f9fa;
 		--sidebar-background: #131618;
+		--network-header-background: #1d2124;
 		--expander-background: #424446;
 		--expander-background-hover: #2a2d2f;
 
@@ -194,6 +196,7 @@ button.danger:hover {
 .network-header {
 	display: flex;
 	align-items: center;
+	background-color: var(--network-header-background);
 }
 .network-header li {
 	flex: 1;
