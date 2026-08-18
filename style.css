@@ -730,8 +730,7 @@ details summary[role="button"] {
 	color: #b37400;
 }
 #buffer .highlight .nick {
-	color: yellow;
-	background-color: #c700ff;
+	font-weight: bold;
 }
 #buffer .nick-1 {
 	color: #f25e0d;
@@ -977,11 +976,6 @@ ul.switcher-list .server {
 		color: #e16b97;
 	}
 
-	html:not([data-theme]) #buffer .highlight .nick {
-		color: #1e0010;
-		background-color: #0062cc;
-	}
-
 	html:not([data-theme]) #buffer .date-separator {
 		color: #757575;
 	}
@@ -1112,11 +1106,6 @@ html:is([data-theme="dark"], [data-theme="discord"]) #buffer .error {
 
 html:is([data-theme="dark"], [data-theme="discord"]) #buffer .me-tell {
 	color: #e16b97;
-}
-
-html:is([data-theme="dark"], [data-theme="discord"]) #buffer .highlight .nick {
-	color: #1e0010;
-	background-color: #0062cc;
 }
 
 html:is([data-theme="dark"], [data-theme="discord"]) #buffer .date-separator {
