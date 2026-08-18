@@ -2072,6 +2072,15 @@ export default class App extends Component {
 		this.setDialogLoading(promise);
 	}
 
+	hasBouncerServer() {
+		for (let server of this.state.servers.values()) {
+			if (server.isBouncer && !server.bouncerNetID && server.status === ServerStatus.REGISTERED) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	handleAddNetworkClick() {
 		this.openDialog("network");
 	}
@@ -2496,6 +2505,8 @@ export default class App extends Component {
 					onBufferClick=${this.handleBufferListClick}
 					onBufferClose=${this.handleBufferListClose}
 					onToggleNetworkCollapse=${this.handleToggleNetworkCollapse}
+					showAddNetwork=${this.hasBouncerServer()}
+					onAddNetwork=${this.handleAddNetworkClick}
 				/>
 				<button
 					class="expander"

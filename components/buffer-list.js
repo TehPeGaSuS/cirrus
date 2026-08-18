@@ -158,9 +158,23 @@ export default function BufferList(props) {
 		`;
 	});
 
+	let addNetworkButton = null;
+	if (props.showAddNetwork) {
+		addNetworkButton = html`
+			<button
+				type="button"
+				class="add-network-button"
+				onClick=${props.onAddNetwork}
+			>+ Add network</button>
+		`;
+	}
+
 	return html`
-		<ul role="tablist" aria-label="Buffer list" class="network-list">
-			${items}
-		</ul>
+		<div class="buffer-list-inner">
+			<ul role="tablist" aria-label="Buffer list" class="network-list">
+				${items}
+			</ul>
+			${addNetworkButton}
+		</div>
 	`;
 }
