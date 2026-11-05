@@ -43,24 +43,27 @@ export const BufferEventsDisplayMode = {
 
 export const SettingsContext = createContext("settings");
 
-export function getBufferURL(buf) {
+export function getBufferURL(buf, bouncerNetwork = null) {
+	let host = bouncerNetwork?.host;
 	switch (buf.type) {
 	case BufferType.SERVER:
-		return irc.formatURL();
+		return irc.formatURL({ host });
 	case BufferType.CHANNEL:
-		return irc.formatURL({ entity: buf.name });
+		return irc.formatURL({ host, entity: buf.name });
 	case BufferType.NICK:
-		return irc.formatURL({ entity: buf.name, enttype: "user" });
+		return irc.formatURL({ host, entity: buf.name, enttype: "user" });
 	}
 	throw new Error("Unknown buffer type: " + buf.type);
 }
 
-export function getMessageURL(buf, msg) {
-	let bufURL = getBufferURL(buf);
+export function getMessageURL(buf, msg, bouncerNetwork = null) {
+	let bufURL = getBufferURL(buf, bouncerNetwork);
 	if (msg.tags.msgid) {
 		return bufURL + "?msgid=" + encodeURIComponent(msg.tags.msgid);
-	} else {
+	} else if (msg.tags.time) {
 		return bufURL + "?timestamp=" + encodeURIComponent(msg.tags.time);
+	} else {
+		return null;
 	}
 }
 
@@ -500,9 +503,7 @@ export const State = {
 			target = msg.params[1];
 			if (msg.list.length === 0 && !client.isChannel(target) && target.indexOf("*") < 0) {
 				// Not a channel nor a mask, likely a nick
-				return updateUser(target, (user) => {
-					return { offline: true };
-				});
+				return updateUser(target, { offline: true });
 			} else {
 				return updateServer((server) => {
 					let users = new irc.CaseMapMap(server.users);
@@ -677,15 +678,18 @@ export const State = {
 				let members = new irc.CaseMapMap(buf.members);
 
 				irc.forEachChannelModeUpdate(msg, client.isupport, (mode, add, arg) => {
-					if (!prefixByMode.has(mode)) {
+					let letter = prefixByMode.get(mode);
+					if (letter === undefined) {
 						return;
 					}
 					let nick = arg;
+					if (!nick) {
+						throw new Error(`Missing membership MODE "${mode}" argument`);
+					}
 					let membership = members.get(nick);
 					if (membership === undefined) {
 						return;
 					}
-					let letter = prefixByMode.get(mode);
 					members.set(nick, updateMembership(membership, letter, add, client));
 				});
 

@@ -854,9 +854,7 @@ export default class App extends Component {
 			}
 		}
 
-		// Open a new buffer if the message doesn't come from me or is a
-		// self-message
-		if ((!client.isMyNick(msg.prefix.name) || client.isMyNick(bufName)) && (msg.command !== "PART" && msg.command !== "QUIT" && msg.command !== irc.RPL_MONONLINE && msg.command !== irc.RPL_MONOFFLINE)) {
+		if (msg.command !== "PART" && msg.command !== "QUIT" && msg.command !== irc.RPL_MONONLINE && msg.command !== irc.RPL_MONOFFLINE) {
 			this.createBuffer(serverID, bufName);
 		}
 
@@ -2339,6 +2337,7 @@ export default class App extends Component {
 						<${MemberList}
 							members=${activeBuffer.members}
 							users=${activeServer.users}
+							bouncerNetwork=${activeBouncerNetwork}
 							onNickClick=${this.handleNickClick}
 						/>
 					</section>
@@ -2527,6 +2526,7 @@ export default class App extends Component {
 					<${Buffer}
 						buffer=${activeBuffer}
 						server=${activeServer}
+						bouncerNetwork=${activeBouncerNetwork}
 						settings=${this.state.settings}
 						onChannelClick=${this.handleChannelClick}
 						onNickClick=${this.handleNickClick}

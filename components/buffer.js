@@ -26,10 +26,11 @@ function Nick(props) {
 		title = stripANSI(props.user.realname);
 	}
 
+	let url = irc.formatURL({ host: props.bouncerNetwork?.host, entity: props.nick, enttype: "user" });
 	let colorIndex = djb2(props.nick) % 16 + 1;
 	return html`
 		<a
-			href=${irc.formatURL({ entity: props.nick })}
+			href=${url}
 			title=${title}
 			class="nick nick-${colorIndex}"
 			onClick=${handleClick}
@@ -101,6 +102,7 @@ class LogLine extends Component {
 		let msg = this.props.message;
 		let buf = this.props.buffer;
 		let server = this.props.server;
+		let bouncerNetwork = this.props.bouncerNetwork;
 
 		let onNickClick = this.props.onNickClick;
 		let onChannelClick = this.props.onChannelClick;
@@ -111,13 +113,15 @@ class LogLine extends Component {
 				<${Nick}
 					nick=${nick}
 					user=${server.users.get(nick)}
+					bouncerNetwork=${bouncerNetwork}
 					onClick=${() => onNickClick(nick)}
 				/>
 			`;
 		}
 		function createChannel(channel) {
+			let url = irc.formatURL({ host: bouncerNetwork?.host, entity: channel });
 			return html`
-				<a href=${irc.formatURL({ entity: channel })} onClick=${onChannelClick}>
+				<a href=${url} onClick=${onChannelClick}>
 					${channel}
 				</a>
 			`;
@@ -387,7 +391,7 @@ class LogLine extends Component {
 
 		return html`
 			<div class="logline ${lineClass}" data-key=${msg.key} role="listitem">
-				<${Timestamp} date=${new Date(msg.tags.time)} url=${getMessageURL(buf, msg)}/>
+				<${Timestamp} date=${new Date(msg.tags.time)} url=${getMessageURL(buf, msg, bouncerNetwork)}/>
 				${" "}
 				${content}
 			</div>
@@ -433,6 +437,7 @@ class FoldGroup extends Component {
 		let msgs = this.props.messages;
 		let buf = this.props.buffer;
 		let server = this.props.server;
+		let bouncerNetwork = this.props.bouncerNetwork;
 
 		let onNickClick = this.props.onNickClick;
 		// Not clickable: this only builds the always-visible collapsed
@@ -505,14 +510,14 @@ class FoldGroup extends Component {
 		let firstDate = new Date(msgs[0].tags.time);
 		let lastDate = new Date(lastMsg.tags.time);
 		let timestamp = html`
-			<${Timestamp} date=${firstDate} url=${getMessageURL(buf, msgs[0])}/>
+			<${Timestamp} date=${firstDate} url=${getMessageURL(buf, msgs[0], bouncerNetwork)}/>
 		`;
 		if (lastDate - firstDate > 60 * 100) {
 			timestamp = [
 				timestamp,
 				" — ",
 				html`
-					<${Timestamp} date=${lastDate} url=${getMessageURL(buf, lastMsg)}/>
+					<${Timestamp} date=${lastDate} url=${getMessageURL(buf, lastMsg, bouncerNetwork)}/>
 				`,
 			];
 		}
@@ -731,6 +736,7 @@ export default class Buffer extends Component {
 		}
 
 		let server = this.props.server;
+		let bouncerNetwork = this.props.bouncerNetwork;
 		let settings = this.props.settings;
 		let serverName = server.name;
 
@@ -762,6 +768,7 @@ export default class Buffer extends Component {
 					message=${msg}
 					buffer=${buf}
 					server=${server}
+					bouncerNetwork=${bouncerNetwork}
 					redacted=${buf.redacted.has(msg.tags.msgid)}
 					onChannelClick=${onChannelClick}
 					onNickClick=${onNickClick}
@@ -831,6 +838,7 @@ export default class Buffer extends Component {
 					messages=${msgs}
 					buffer=${buf}
 					server=${server}
+					bouncerNetwork=${bouncerNetwork}
 					onNickClick=${onNickClick}
 					onChannelClick=${onChannelClick}
 					onVerifyClick=${onVerifyClick}
