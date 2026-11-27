@@ -279,6 +279,9 @@ export const State = {
 				composerNick: true,
 				unreadCounts: true,
 				suggestAsYouType: true,
+				previews: true,
+				previewUploads: true,
+				previewThirdParty: false,
 				suggestAt: true,
 				// nickIgnoreChars: unset means lib/nickmatch.js DEFAULT_IGNORE_CHARS
 				highlightWords: "",
@@ -385,6 +388,7 @@ export const State = {
 			isBouncer: false,
 			bouncerNetID: null,
 			userModes: "", // our own user modes, e.g. "iwx"
+			filehost: null, // from ISUPPORT soju.im/FILEHOST
 		});
 		return [id, { servers }];
 	},
@@ -493,6 +497,7 @@ export const State = {
 						statusMsg: client.isupport.statusMsg(),
 						membershipModes: client.isupport.membershipModes(),
 						bouncerNetID: client.isupport.bouncerNetID(),
+						filehost: client.isupport.filehost() || null,
 					};
 				}),
 			};

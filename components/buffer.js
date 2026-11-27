@@ -1,6 +1,7 @@
 import { html, Component } from "../lib/index.js";
 import linkify from "../lib/linkify.js";
 import formatMessage from "../lib/format.js";
+import Previews from "./previews.js";
 import * as irc from "../lib/irc.js";
 import { strip as stripANSI } from "../lib/ansi.js";
 import { BufferType, ServerStatus, BufferEventsDisplayMode, getMessageURL, isMessageBeforeReceipt, SettingsContext } from "../state.js";
@@ -179,7 +180,10 @@ class LogLine extends Component {
 				if (this.props.redacted) {
 					content = html`<i>This message has been deleted.</i>`;
 				} else {
-					content = html`${formatMessage(text, onChannelClick, buf.members)}`;
+					content = html`
+						${formatMessage(text, onChannelClick, buf.members)}
+						<${Previews} text=${text} filehost=${server.filehost}/>
+					`;
 					lineClass += " talk";
 				}
 				prefix = html`<${Avatar} nick=${msg.prefix.name}/><span class="nick-caret" aria-hidden="true">${open}</span>${createNick(msg.prefix.name)}<span class="nick-caret" aria-hidden="true">${close}</span>`;

@@ -21,6 +21,9 @@ export default class SettingsForm extends Component {
 		this.state.mentionColors = props.settings.mentionColors;
 		this.state.composerNick = props.settings.composerNick;
 		this.state.unreadCounts = props.settings.unreadCounts;
+		this.state.previews = props.settings.previews;
+		this.state.previewUploads = props.settings.previewUploads;
+		this.state.previewThirdParty = props.settings.previewThirdParty;
 		this.state.suggestAsYouType = props.settings.suggestAsYouType;
 		this.state.suggestAt = props.settings.suggestAt;
 		this.state.nickIgnoreChars = props.settings.nickIgnoreChars ?? DEFAULT_IGNORE_CHARS;
@@ -173,6 +176,23 @@ export default class SettingsForm extends Component {
 					<input type="checkbox" name="unreadCounts" checked=${this.state.unreadCounts !== false}/>
 					Show unread message counts in the channel list
 				</label>
+				<br/><br/>
+				<label>
+					<input type="checkbox" name="previews" checked=${this.state.previews !== false}/>
+					Show previews
+				</label>
+				<div class="settings-suboptions">
+					<label>
+						<input type="checkbox" name="previewUploads" checked=${this.state.previewUploads !== false} disabled=${this.state.previews === false}/>
+						Files uploaded to the bouncer (images, video, audio)
+					</label>
+					<br/>
+					<label>
+						<input type="checkbox" name="previewThirdParty" checked=${this.state.previewThirdParty === true} disabled=${this.state.previews === false}/>
+						Images, video and audio from other sites
+					</label>
+					<div class="settings-hint">Loading media from other sites reveals your IP address to them.</div>
+				</div>
 				<br/><br/>
 				<div>Suggest nicknames:</div>
 				<div class="settings-suboptions">

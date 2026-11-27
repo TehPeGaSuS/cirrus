@@ -1818,3 +1818,33 @@ html:not([data-density="extended"]) #buffer .timestamp-range-end {
 #buffer .prefix-leave {
 	color: var(--red);
 }
+
+/* Inline media previews (components/previews.js). */
+#buffer .previews {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 6px 0 4px;
+	white-space: normal;
+}
+#buffer .preview-image {
+	display: block;
+	line-height: 0;
+	border-radius: 8px;
+	overflow: hidden;
+	border: 1px solid var(--sidebar-background);
+}
+#buffer .preview-image img {
+	display: block;
+	max-width: min(360px, 100%);
+	max-height: 240px;
+	object-fit: contain;
+}
+#buffer .preview-video {
+	max-width: min(420px, 100%);
+	max-height: 260px;
+	border-radius: 8px;
+}
+#buffer .preview-audio {
+	width: min(320px, 100%);
+}
