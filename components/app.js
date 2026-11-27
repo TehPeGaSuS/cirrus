@@ -1,5 +1,6 @@
 import * as irc from "../lib/irc.js";
 import splitMessage from "../lib/split.js";
+import matchNicks, { DEFAULT_IGNORE_CHARS } from "../lib/nickmatch.js";
 import Client from "../lib/client.js";
 import * as oauth2 from "../lib/oauth2.js";
 import Buffer from "./buffer.js";
@@ -1972,11 +1973,19 @@ export default class App extends Component {
 			return fromList(chanNames, prefix);
 		}
 
+		return this.matchMemberNicks(prefix);
+	}
+
+	// Nicks in the active channel matching a typed prefix, ignoring the
+	// configured special characters (see lib/nickmatch.js). Used by Tab
+	// completion and by the composer's nick suggestions.
+	matchMemberNicks(prefix) {
 		let buf = this.state.buffers.get(this.state.activeBuffer);
 		if (!buf || !buf.members) {
 			return [];
 		}
-		return fromList(buf.members.keys(), prefix);
+		let ignore = this.state.settings.nickIgnoreChars ?? DEFAULT_IGNORE_CHARS;
+		return matchNicks(buf.members.keys(), prefix, ignore);
 	}
 
 	openHelp() {
@@ -2654,6 +2663,9 @@ export default class App extends Component {
 				commandOnly=${commandOnly}
 				maxLen=${privmsgMaxLen}
 				nick=${activeClient ? activeClient.nick : null}
+				matchNicks=${(prefix) => this.matchMemberNicks(prefix)}
+				suggestAsYouType=${this.state.settings.suggestAsYouType !== false}
+				suggestAt=${this.state.settings.suggestAt !== false}
 				nickPrefix=${composerNickPrefix}
 				userModes=${activeServer ? activeServer.userModes : ""}
 			/>

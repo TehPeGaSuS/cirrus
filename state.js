@@ -278,6 +278,9 @@ export const State = {
 				nickColors: true,
 				composerNick: true,
 				unreadCounts: true,
+				suggestAsYouType: true,
+				suggestAt: true,
+				// nickIgnoreChars: unset means lib/nickmatch.js DEFAULT_IGNORE_CHARS
 				highlightWords: "",
 				composerModes: true,
 				mentionColors: true,

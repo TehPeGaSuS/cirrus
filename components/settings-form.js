@@ -1,4 +1,5 @@
 import { html, Component } from "../lib/index.js";
+import { DEFAULT_IGNORE_CHARS } from "../lib/nickmatch.js";
 
 export default class SettingsForm extends Component {
 	state = {};
@@ -20,6 +21,9 @@ export default class SettingsForm extends Component {
 		this.state.mentionColors = props.settings.mentionColors;
 		this.state.composerNick = props.settings.composerNick;
 		this.state.unreadCounts = props.settings.unreadCounts;
+		this.state.suggestAsYouType = props.settings.suggestAsYouType;
+		this.state.suggestAt = props.settings.suggestAt;
+		this.state.nickIgnoreChars = props.settings.nickIgnoreChars ?? DEFAULT_IGNORE_CHARS;
 		this.state.highlightWords = props.settings.highlightWords || "";
 		this.state.composerModes = props.settings.composerModes;
 		this.state.formatMessages = props.settings.formatMessages;
@@ -169,6 +173,25 @@ export default class SettingsForm extends Component {
 					<input type="checkbox" name="unreadCounts" checked=${this.state.unreadCounts !== false}/>
 					Show unread message counts in the channel list
 				</label>
+				<br/><br/>
+				<div>Suggest nicknames:</div>
+				<div class="settings-suboptions">
+					<label>
+						<input type="checkbox" name="suggestAsYouType" checked=${this.state.suggestAsYouType !== false}/>
+						As you type
+					</label>
+					<br/>
+					<label>
+						<input type="checkbox" name="suggestAt" checked=${this.state.suggestAt !== false}/>
+						When prefixing with @
+					</label>
+					<br/>
+					<label>
+						Ignore these characters when matching:
+						<input type="text" name="nickIgnoreChars" value=${this.state.nickIgnoreChars} class="settings-short"/>
+					</label>
+					<div class="settings-hint">Typing "rui" also finds _rui_, [rui] and rui|away. Also used by Tab completion.</div>
+				</div>
 				<br/>
 				<label>
 					<input type="checkbox" name="modeSymbols" checked=${this.state.modeSymbols !== false}/>

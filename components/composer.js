@@ -42,6 +42,8 @@ export default class Composer extends Component {
 		uploading: false,
 		dragging: false,
 		formatterOpen: false,
+		// Nick suggestions: { items, index, start, end } or null.
+		suggest: null,
 	};
 	// Caret position to restore after a formatting insert re-renders.
 	pendingCaret = null;
@@ -80,6 +82,9 @@ export default class Composer extends Component {
 
 	handleInput(event) {
 		this.setState({ [event.target.name]: event.target.value });
+		if (event.target.name === "text") {
+			this.updateSuggestions(event.target);
+		}
 
 		if (event.target.name === "text" && this.props.buffer) {
 			// The user is editing directly rather than cycling through
@@ -115,7 +120,7 @@ export default class Composer extends Component {
 		if (this.props.buffer && text.trim()) {
 			this.pushHistory(this.props.buffer.id, text);
 		}
-		this.setState({ text: "", formatterOpen: false });
+		this.setState({ text: "", formatterOpen: false, suggest: null });
 	}
 
 	// Cycle through this buffer's input history on Up/Down. While
@@ -168,6 +173,45 @@ export default class Composer extends Component {
 		this.setState({ text }, () => {
 			input.selectionStart = input.selectionEnd = input.value.length;
 		});
+	}
+
+	// Nick suggestions (IRCCloud "as you type", TheLounge "@nick"). Looks at
+	// the word ending at the caret and offers matching channel members.
+	updateSuggestions(input) {
+		let text = input.value;
+		let caret = input.selectionStart;
+		if (input.selectionEnd !== caret || text.startsWith("/") || !this.props.matchNicks) {
+			this.setState({ suggest: null });
+			return;
+		}
+		let start = caret;
+		while (start > 0 && !/\s/.test(text[start - 1])) {
+			start--;
+		}
+		let word = text.slice(start, caret);
+		let query = null;
+		// "@" + a nick character; a lone "@" or an email never triggers.
+		if (this.props.suggestAt && /^@[A-Za-z[\]\\`_^{|}]/.test(word)) {
+			query = word.slice(1);
+		} else if (this.props.suggestAsYouType && word.length >= 2 && /^[A-Za-z[\]\\`_^{|}]/.test(word)) {
+			query = word;
+		}
+		let items = query === null ? [] : this.props.matchNicks(query).slice(0, 8);
+		// Nothing to suggest if the word already is the only match.
+		if (items.length === 1 && items[0].toLowerCase() === word.toLowerCase()) {
+			items = [];
+		}
+		this.setState({ suggest: items.length > 0 ? { items, index: 0, start, end: caret } : null });
+	}
+
+	acceptSuggestion(nick) {
+		let { start, end } = this.state.suggest;
+		let text = this.state.text;
+		let insert = nick + (start === 0 ? ": " : " ");
+		let next = text.slice(0, start) + insert + text.slice(end).replace(/^ /, "");
+		this.pendingCaret = start + insert.length;
+		this.setState({ text: next, suggest: null });
+		this.textInput.current?.focus();
 	}
 
 	// Inserts formatting codes: wraps the selection, or starts formatting at
@@ -245,6 +289,26 @@ export default class Composer extends Component {
 				return;
 			}
 		}
+		let suggest = this.state.suggest;
+		if (suggest) {
+			let n = suggest.items.length;
+			if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+				event.preventDefault();
+				let index = (suggest.index + (event.key === "ArrowDown" ? 1 : -1) + n) % n;
+				this.setState({ suggest: { ...suggest, index } });
+				return;
+			}
+			if (event.key === "Tab" || (event.key === "Enter" && !event.shiftKey && !event.isComposing)) {
+				event.preventDefault();
+				this.acceptSuggestion(suggest.items[suggest.index]);
+				return;
+			}
+			if (event.key === "Escape") {
+				this.setState({ suggest: null });
+				return;
+			}
+		}
+
 		if (event.key === "Escape" && this.state.formatterOpen) {
 			this.setState({ formatterOpen: false });
 			return;
@@ -588,6 +652,9 @@ export default class Composer extends Component {
 		if (this.state.formatterOpen && !event.target.closest("#composer")) {
 			this.setState({ formatterOpen: false });
 		}
+		if (this.state.suggest && !event.target.closest(".composer-suggest")) {
+			this.setState({ suggest: null });
+		}
 	}
 
 	componentDidMount() {
@@ -713,6 +780,24 @@ export default class Composer extends Component {
 			}
 		}
 
+		let suggestions = null;
+		if (this.state.suggest) {
+			let { items, index } = this.state.suggest;
+			suggestions = html`
+				<ul class="composer-suggest" role="listbox" aria-label="Nick suggestions">
+					${items.map((nick, i) => html`
+						<li
+							role="option"
+							aria-selected=${i === index}
+							class=${i === index ? "selected" : ""}
+							onMouseDown=${(event) => event.preventDefault()}
+							onClick=${() => this.acceptSuggestion(nick)}
+						>${nick}</li>
+					`)}
+				</ul>
+			`;
+		}
+
 		// Control codes are invisible in the input: preview them.
 		let preview = null;
 		if (FORMAT_CODES_RE.test(this.state.text)) {
@@ -735,6 +820,7 @@ export default class Composer extends Component {
 				onDrop=${this.handleDrop}
 			>
 				${formatter}
+				${suggestions}
 				${preview}
 				${nickLabel}
 				<textarea

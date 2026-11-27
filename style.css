@@ -1745,6 +1745,44 @@ html[data-no-unread-counts] #buffer-list li:not(.unread-highlight) .unread-badge
 	color: var(--gray);
 }
 
+/* Nick suggestions above the composer. */
+.composer-suggest {
+	position: absolute;
+	left: 8px;
+	bottom: calc(100% + 6px);
+	z-index: 31;
+	min-width: 180px;
+	max-width: calc(100% - 16px);
+	margin: 0;
+	padding: 4px;
+	list-style: none;
+	color: var(--main-color);
+	background: var(--main-background);
+	border: 1px solid var(--sidebar-background);
+	border-radius: 10px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+.composer-suggest li {
+	padding: 6px 10px;
+	border-radius: 6px;
+	cursor: pointer;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.composer-suggest li.selected, .composer-suggest li:hover {
+	color: var(--button-color);
+	background: var(--button-background);
+}
+@media (pointer: coarse) {
+	.composer-suggest li {
+		padding: 11px 12px;
+	}
+}
+.settings-short {
+	max-width: 10em;
+}
+
 html:not([data-density="extended"]) #buffer .timestamp-range-end {
 	display: none;
 }
