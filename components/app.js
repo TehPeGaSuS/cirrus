@@ -83,6 +83,7 @@ function applyDisplay(settings) {
 		"data-text-size": settings.textSize && settings.textSize !== "normal" ? settings.textSize : null,
 		"data-no-mode-symbols": settings.modeSymbols === false ? "" : null,
 		"data-no-nick-colors": settings.nickColors === false ? "" : null,
+		"data-no-mention-colors": settings.mentionColors === false ? "" : null,
 		// "Format messages" is the master switch over each formatting option.
 		"data-no-format-code": settings.formatMessages === false || settings.formatCode === false ? "" : null,
 		"data-no-format-quotes": settings.formatMessages === false || settings.formatQuotes === false ? "" : null,

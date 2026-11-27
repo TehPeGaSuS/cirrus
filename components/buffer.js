@@ -32,7 +32,7 @@ function Nick(props) {
 	`;
 }
 
-function _Timestamp({ date, url, showSeconds }) {
+function _Timestamp({ date, url, showSeconds, clock24 }) {
 	if (!date) {
 		let timestamp = "--:--";
 		if (showSeconds) {
@@ -41,13 +41,20 @@ function _Timestamp({ date, url, showSeconds }) {
 		return html`<span class="timestamp" aria-hidden="true">${timestamp}</span>`;
 	}
 
-	let hh = date.getHours().toString().padStart(2, "0");
+	let hours = date.getHours();
+	let suffix = "";
+	if (!clock24) {
+		suffix = hours < 12 ? " AM" : " PM";
+		hours = hours % 12 || 12;
+	}
+	let hh = clock24 ? hours.toString().padStart(2, "0") : hours.toString();
 	let mm = date.getMinutes().toString().padStart(2, "0");
 	let timestamp = `${hh}:${mm}`;
 	if (showSeconds) {
 		let ss = date.getSeconds().toString().padStart(2, "0");
 		timestamp += ":" + ss;
 	}
+	timestamp += suffix;
 	return html`
 		<a
 			href=${url}
@@ -64,7 +71,7 @@ function Timestamp(props) {
 	return html`
 		<${SettingsContext.Consumer}>
 			${(settings) => html`
-				<${_Timestamp} ...${props} showSeconds=${settings.secondsInTimestamps}/>
+				<${_Timestamp} ...${props} showSeconds=${settings.secondsInTimestamps} clock24=${settings.clock24 !== false}/>
 			`}
 		</>
 	`;
@@ -141,7 +148,7 @@ class LogLine extends Component {
 				if (ctcp.command === "ACTION") {
 					lineClass = "me-tell";
 					prefix = "*";
-					content = html`${createNick(msg.prefix.name)} ${formatMessage(ctcp.param, onChannelClick)}`;
+					content = html`${createNick(msg.prefix.name)} ${formatMessage(ctcp.param, onChannelClick, buf.members)}`;
 				} else {
 					content = html`
 						${createNick(msg.prefix.name)} has sent a CTCP command: ${ctcp.command} ${ctcp.param}
@@ -156,7 +163,7 @@ class LogLine extends Component {
 				if (this.props.redacted) {
 					content = html`<i>This message has been deleted.</i>`;
 				} else {
-					content = html`${formatMessage(text, onChannelClick)}`;
+					content = html`${formatMessage(text, onChannelClick, buf.members)}`;
 					lineClass += " talk";
 				}
 				prefix = html`<${Avatar} nick=${msg.prefix.name}/><span class="nick-caret" aria-hidden="true">${open}</span>${createNick(msg.prefix.name)}<span class="nick-caret" aria-hidden="true">${close}</span>`;

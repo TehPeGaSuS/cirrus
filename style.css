@@ -1502,3 +1502,12 @@ html[data-no-format-colors] #buffer :is(.irc-bold, .irc-italic, .irc-underline, 
 	color: inherit;
 	background: none;
 }
+
+/* Mentions of channel members in message text (lib/format.js). */
+#buffer .mention {
+	font-weight: 600;
+}
+html[data-no-mention-colors] #buffer .mention {
+	color: inherit;
+	font-weight: inherit;
+}

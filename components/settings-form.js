@@ -7,6 +7,7 @@ export default class SettingsForm extends Component {
 		super(props);
 
 		this.state.secondsInTimestamps = props.settings.secondsInTimestamps;
+		this.state.clock24 = props.settings.clock24;
 		this.state.bufferEvents = props.settings.bufferEvents;
 		this.state.sendUnknownCommands = props.settings.sendUnknownCommands;
 		this.state.theme = props.settings.theme;
@@ -15,6 +16,7 @@ export default class SettingsForm extends Component {
 		this.state.textSize = props.settings.textSize;
 		this.state.modeSymbols = props.settings.modeSymbols;
 		this.state.nickColors = props.settings.nickColors;
+		this.state.mentionColors = props.settings.mentionColors;
 		this.state.formatMessages = props.settings.formatMessages;
 		this.state.formatCode = props.settings.formatCode;
 		this.state.formatColors = props.settings.formatColors;
@@ -128,6 +130,11 @@ export default class SettingsForm extends Component {
 				</label>
 				<br/>
 				<label>
+					<input type="checkbox" name="mentionColors" checked=${this.state.mentionColors !== false}/>
+					Colourise mentions of nicknames in messages
+				</label>
+				<br/>
+				<label>
 					<input type="checkbox" name="modeSymbols" checked=${this.state.modeSymbols !== false}/>
 					Show mode symbols (@, +) in the member list
 				</label>
@@ -162,6 +169,11 @@ export default class SettingsForm extends Component {
 						checked=${this.state.secondsInTimestamps}
 					/>
 					Show seconds in time indicator
+				</label>
+				<br/>
+				<label>
+					<input type="checkbox" name="clock24" checked=${this.state.clock24 !== false}/>
+					24-hour clock
 				</label>
 				<br/><br/>
 
