@@ -16,7 +16,14 @@ const THEMES = [
 	{ value: "auto", label: "Auto" },
 	{ value: "light", label: "Light" },
 	{ value: "dark", label: "Dark" },
-	{ value: "discord", label: "Discord-ish" },
+	{ value: "cloud", label: "Cloud" },
+	{ value: "cloud-ash", label: "Cloud Ash" },
+	{ value: "cloud-dusk", label: "Cloud Dusk" },
+	{ value: "cloud-emerald", label: "Cloud Emerald" },
+	{ value: "cloud-orchid", label: "Cloud Orchid" },
+	{ value: "cloud-rust", label: "Cloud Rust" },
+	{ value: "cloud-sand", label: "Cloud Sand" },
+	{ value: "cloud-tropic", label: "Cloud Tropic" },
 ];
 
 // A theme picker that works before logging in, unlike the full Settings

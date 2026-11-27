@@ -10,6 +10,11 @@ export default class SettingsForm extends Component {
 		this.state.bufferEvents = props.settings.bufferEvents;
 		this.state.sendUnknownCommands = props.settings.sendUnknownCommands;
 		this.state.theme = props.settings.theme;
+		this.state.density = props.settings.density;
+		this.state.monospace = props.settings.monospace;
+		this.state.textSize = props.settings.textSize;
+		this.state.modeSymbols = props.settings.modeSymbols;
+		this.state.nickColors = props.settings.nickColors;
 
 		this.handleInput = this.handleInput.bind(this);
 		this.handleSubmit = this.handleSubmit.bind(this);
@@ -44,7 +49,7 @@ export default class SettingsForm extends Component {
 			protocolHandler = html`
 				<div class="protocol-handler">
 					<div class="left">
-						Set gamja as your default IRC client for this browser.
+						Set Cirrus as your default IRC client for this browser.
 						IRC links will be automatically opened here.
 					</div>
 					<div class="right">
@@ -65,8 +70,62 @@ export default class SettingsForm extends Component {
 						<option value="auto" selected=${this.state.theme === "auto"}>Auto (follow system)</option>
 						<option value="light" selected=${this.state.theme === "light"}>Light</option>
 						<option value="dark" selected=${this.state.theme === "dark"}>Dark</option>
-						<option value="discord" selected=${this.state.theme === "discord"}>Discord-ish</option>
+						<option value="cloud" selected=${this.state.theme === "cloud"}>Cloud</option>
+						<option value="cloud-ash" selected=${this.state.theme === "cloud-ash"}>Cloud Ash</option>
+						<option value="cloud-dusk" selected=${this.state.theme === "cloud-dusk"}>Cloud Dusk</option>
+						<option value="cloud-emerald" selected=${this.state.theme === "cloud-emerald"}>Cloud Emerald</option>
+						<option value="cloud-orchid" selected=${this.state.theme === "cloud-orchid"}>Cloud Orchid</option>
+						<option value="cloud-rust" selected=${this.state.theme === "cloud-rust"}>Cloud Rust</option>
+						<option value="cloud-sand" selected=${this.state.theme === "cloud-sand"}>Cloud Sand</option>
+						<option value="cloud-tropic" selected=${this.state.theme === "cloud-tropic"}>Cloud Tropic</option>
 					</select>
+				</label>
+				<br/><br/>
+
+				<label>
+					<input
+						type="radio"
+						name="density"
+						value="compact"
+						checked=${this.state.density !== "extended"}
+					/>
+					Compact layout
+				</label>
+				<br/>
+				<label>
+					<input
+						type="radio"
+						name="density"
+						value="extended"
+						checked=${this.state.density === "extended"}
+					/>
+					Extended layout (avatars in messages and member list)
+				</label>
+				<br/><br/>
+
+				<label>
+					Text size:
+					<select name="textSize">
+						<option value="small" selected=${this.state.textSize === "small"}>Small</option>
+						<option value="normal" selected=${!this.state.textSize || this.state.textSize === "normal"}>Normal</option>
+						<option value="large" selected=${this.state.textSize === "large"}>Large</option>
+					</select>
+				</label>
+				<br/><br/>
+
+				<label>
+					<input type="checkbox" name="monospace" checked=${this.state.monospace !== false}/>
+					Monospace font in chat
+				</label>
+				<br/>
+				<label>
+					<input type="checkbox" name="nickColors" checked=${this.state.nickColors !== false}/>
+					Colourise nicknames
+				</label>
+				<br/>
+				<label>
+					<input type="checkbox" name="modeSymbols" checked=${this.state.modeSymbols !== false}/>
+					Show mode symbols (@, +) in the member list
 				</label>
 				<br/><br/>
 

@@ -109,32 +109,6 @@
 	--gray: #979797;
 	--red: #fb615b;
 }
-:root[data-theme="discord"] {
-	color-scheme: dark;
-	--main-background: #313338;
-	--main-color: #dbdee1;
-	--sidebar-background: #2b2d31;
-	--network-header-background: #232428;
-	--expander-background: #232428;
-	--expander-background-hover: #1e1f22;
-	--expander-border: #1e1f22;
-
-	--button-color: #ffffff;
-	--button-background: #5865f2;
-	--button-background-hover: #4752c4;
-	--button-border: #2b2d31;
-
-	--danger-button-color: #ffffff;
-	--danger-button-background: #da373c;
-	--danger-button-background-hover: #a12828;
-	--danger-button-border: #2b2d31;
-
-	--buffer-button-background-hover: #393c41;
-
-	--green: #23a55a;
-	--gray: #949ba4;
-	--red: #f23f42;
-}
 
 html {
 	scrollbar-color: #8e8e8e transparent;
@@ -397,6 +371,10 @@ button.danger:hover {
 	max-height: 20vh;
 	overflow-y: auto;
 	overflow-wrap: break-word;
+}
+
+#buffer-header .description-panel {
+	display: none;
 }
 
 #buffer-header .actions {
@@ -756,52 +734,68 @@ details summary[role="button"] {
 #buffer .highlight .nick {
 	font-weight: bold;
 }
-#buffer .nick-1 {
+#buffer .nick-1,
+#member-list .avatar.nick-1 {
 	color: #f25e0d;
 }
-#buffer .nick-2 {
+#buffer .nick-2,
+#member-list .avatar.nick-2 {
 	color: #e43611;
 }
-#buffer .nick-3 {
+#buffer .nick-3,
+#member-list .avatar.nick-3 {
 	color: #f98a11;
 }
-#buffer .nick-4 {
+#buffer .nick-4,
+#member-list .avatar.nick-4 {
 	color: #b4a700;
 }
-#buffer .nick-5 {
+#buffer .nick-5,
+#member-list .avatar.nick-5 {
 	color: #89bd3b;
 }
-#buffer .nick-6 {
+#buffer .nick-6,
+#member-list .avatar.nick-6 {
 	color: #4ea847;
 }
-#buffer .nick-7 {
+#buffer .nick-7,
+#member-list .avatar.nick-7 {
 	color: #287e52;
 }
-#buffer .nick-8 {
+#buffer .nick-8,
+#member-list .avatar.nick-8 {
 	color: #117873;
 }
-#buffer .nick-9 {
+#buffer .nick-9,
+#member-list .avatar.nick-9 {
 	color: #0083a7;
 }
-#buffer .nick-10 {
+#buffer .nick-10,
+#member-list .avatar.nick-10 {
 	color: #2a6596;
 }
-#buffer .nick-11 {
+#buffer .nick-11,
+#member-list .avatar.nick-11 {
 	color: #385189;
 }
-#buffer .nick-12 {
+#buffer .nick-12,
+#member-list .avatar.nick-12 {
 	color: #434078;
 }
-#buffer .nick-13 {
+#buffer .nick-13,
+#member-list .avatar.nick-13 {
 	color: #5e4279;
 }
-#buffer .nick-14 {
+#buffer .nick-14,
+#member-list .avatar.nick-14 {
 	color: #7a447a;
 }
-#buffer .nick-15 {
+#buffer .nick-15,
+#member-list .avatar.nick-15 {
 	color: #e92980;
 }
-#buffer .nick-16 {
+#buffer .nick-16,
+#member-list .avatar.nick-16 {
 	color: #ec273e;
 }
 
@@ -1031,27 +1025,33 @@ ul.switcher-list .server {
 		color: #efa3aa;
 	}
 
-	html:not([data-theme]) #buffer .nick-8 {
+	html:not([data-theme]) #buffer .nick-8,
+	html:not([data-theme]) #member-list .avatar.nick-8 {
 		color: #6bccc7;
 	}
 
-	html:not([data-theme]) #buffer .nick-10 {
+	html:not([data-theme]) #buffer .nick-10,
+	html:not([data-theme]) #member-list .avatar.nick-10 {
 		color: #6296c1;
 	}
 
-	html:not([data-theme]) #buffer .nick-11 {
+	html:not([data-theme]) #buffer .nick-11,
+	html:not([data-theme]) #member-list .avatar.nick-11 {
 		color: #c6b5df;
 	}
 
-	html:not([data-theme]) #buffer .nick-12 {
+	html:not([data-theme]) #buffer .nick-12,
+	html:not([data-theme]) #member-list .avatar.nick-12 {
 		color: #9995df;
 	}
 
-	html:not([data-theme]) #buffer .nick-13 {
+	html:not([data-theme]) #buffer .nick-13,
+	html:not([data-theme]) #member-list .avatar.nick-13 {
 		color: #8b62b3;
 	}
 
-	html:not([data-theme]) #buffer .nick-15 {
+	html:not([data-theme]) #buffer .nick-15,
+	html:not([data-theme]) #member-list .avatar.nick-15 {
 		color: #e3418b;
 	}
 
@@ -1073,121 +1073,127 @@ ul.switcher-list .server {
  * under OS dark preference, so choosing a dark theme while the OS is
  * in light mode (or vice versa) looks correct either way. Discord-ish
  * shares these with Dark since it's a dark palette too. */
-html:is([data-theme="dark"], [data-theme="discord"]) {
+html:is([data-theme="dark"], [data-palette]) {
 	scrollbar-color: var(--gray) transparent;
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) #buffer-list li.unread-message a {
+html:is([data-theme="dark"], [data-palette]) #buffer-list li.unread-message a {
 	color: var(--green);
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) #buffer-list li.unread-highlight a {
+html:is([data-theme="dark"], [data-palette]) #buffer-list li.unread-highlight a {
 	color: #0062cc;
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) #buffer-list li.active a {
+html:is([data-theme="dark"], [data-palette]) #buffer-list li.active a {
 	color: var(--sidebar-background);
 	background-color: white;
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) #buffer-header .status-gone {
+html:is([data-theme="dark"], [data-palette]) #buffer-header .status-gone {
 	color: #fb885b;
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) #buffer-header .status-offline {
+html:is([data-theme="dark"], [data-palette]) #buffer-header .status-offline {
 	color: var(--red);
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) form input[type="text"],
-html:is([data-theme="dark"], [data-theme="discord"]) form input[type="username"],
-html:is([data-theme="dark"], [data-theme="discord"]) form input[type="password"],
-html:is([data-theme="dark"], [data-theme="discord"]) form input[type="url"],
-html:is([data-theme="dark"], [data-theme="discord"]) form input[type="email"],
-html:is([data-theme="dark"], [data-theme="discord"]) form input[type="search"] {
+html:is([data-theme="dark"], [data-palette]) form input[type="text"],
+html:is([data-theme="dark"], [data-palette]) form input[type="username"],
+html:is([data-theme="dark"], [data-palette]) form input[type="password"],
+html:is([data-theme="dark"], [data-palette]) form input[type="url"],
+html:is([data-theme="dark"], [data-palette]) form input[type="email"],
+html:is([data-theme="dark"], [data-palette]) form input[type="search"] {
 	color: #ffffff;
 	background: var(--sidebar-background);
 	border: 1px solid #495057;
 	padding: 0.25rem 0.375rem;
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) form input[type="text"]:focus,
-html:is([data-theme="dark"], [data-theme="discord"]) form input[type="username"]:focus,
-html:is([data-theme="dark"], [data-theme="discord"]) form input[type="password"]:focus,
-html:is([data-theme="dark"], [data-theme="discord"]) form input[type="url"]:focus,
-html:is([data-theme="dark"], [data-theme="discord"]) form input[type="email"]:focus,
-html:is([data-theme="dark"], [data-theme="discord"]) form input[type="search"]:focus {
+html:is([data-theme="dark"], [data-palette]) form input[type="text"]:focus,
+html:is([data-theme="dark"], [data-palette]) form input[type="username"]:focus,
+html:is([data-theme="dark"], [data-palette]) form input[type="password"]:focus,
+html:is([data-theme="dark"], [data-palette]) form input[type="url"]:focus,
+html:is([data-theme="dark"], [data-palette]) form input[type="email"]:focus,
+html:is([data-theme="dark"], [data-palette]) form input[type="search"]:focus {
 	outline: 0;
 	border-color: #3897ff;
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) #buffer {
+html:is([data-theme="dark"], [data-palette]) #buffer {
 	background: var(--main-background);
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) #buffer .error {
+html:is([data-theme="dark"], [data-palette]) #buffer .error {
 	color: var(--red);
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) #buffer .me-tell {
+html:is([data-theme="dark"], [data-palette]) #buffer .me-tell {
 	color: #e16b97;
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) #buffer .date-separator {
+html:is([data-theme="dark"], [data-palette]) #buffer .date-separator {
 	color: #757575;
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) #buffer .date-separator::before,
-html:is([data-theme="dark"], [data-theme="discord"]) #buffer .date-separator::after {
+html:is([data-theme="dark"], [data-palette]) #buffer .date-separator::before,
+html:is([data-theme="dark"], [data-palette]) #buffer .date-separator::after {
 	border-color: #373737;
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) #buffer .unread-separator {
+html:is([data-theme="dark"], [data-palette]) #buffer .unread-separator {
 	color: var(--green);
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) #buffer .unread-separator::before,
-html:is([data-theme="dark"], [data-theme="discord"]) #buffer .unread-separator::after {
+html:is([data-theme="dark"], [data-palette]) #buffer .unread-separator::before,
+html:is([data-theme="dark"], [data-palette]) #buffer .unread-separator::after {
 	border-color: var(--green);
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) #error-msg {
+html:is([data-theme="dark"], [data-palette]) #error-msg {
 	color: black;
 	background-color: #efa3aa;
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) #error-msg a {
+html:is([data-theme="dark"], [data-palette]) #error-msg a {
 	color: black;
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) .error-text {
+html:is([data-theme="dark"], [data-palette]) .error-text {
 	color: #efa3aa;
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) #buffer .nick-8 {
+html:is([data-theme="dark"], [data-palette]) #buffer .nick-8,
+html:is([data-theme="dark"], [data-palette]) #member-list .avatar.nick-8 {
 	color: #6bccc7;
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) #buffer .nick-10 {
+html:is([data-theme="dark"], [data-palette]) #buffer .nick-10,
+html:is([data-theme="dark"], [data-palette]) #member-list .avatar.nick-10 {
 	color: #6296c1;
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) #buffer .nick-11 {
+html:is([data-theme="dark"], [data-palette]) #buffer .nick-11,
+html:is([data-theme="dark"], [data-palette]) #member-list .avatar.nick-11 {
 	color: #c6b5df;
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) #buffer .nick-12 {
+html:is([data-theme="dark"], [data-palette]) #buffer .nick-12,
+html:is([data-theme="dark"], [data-palette]) #member-list .avatar.nick-12 {
 	color: #9995df;
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) #buffer .nick-13 {
+html:is([data-theme="dark"], [data-palette]) #buffer .nick-13,
+html:is([data-theme="dark"], [data-palette]) #member-list .avatar.nick-13 {
 	color: #8b62b3;
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) #buffer .nick-15 {
+html:is([data-theme="dark"], [data-palette]) #buffer .nick-15,
+html:is([data-theme="dark"], [data-palette]) #member-list .avatar.nick-15 {
 	color: #e3418b;
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) kbd {
+html:is([data-theme="dark"], [data-palette]) kbd {
 	--outline-color: #6e7681;
 
 	background-color: transparent;
@@ -1195,7 +1201,7 @@ html:is([data-theme="dark"], [data-theme="discord"]) kbd {
 	box-shadow: inset 0 -1px 0 var(--outline-color);
 }
 
-html:is([data-theme="dark"], [data-theme="discord"]) ul.switcher-list li a.selected {
+html:is([data-theme="dark"], [data-palette]) ul.switcher-list li a.selected {
 	background-color: rgba(255, 255, 255, 0.1);
 }
 
@@ -1234,10 +1240,203 @@ html:is([data-theme="dark"], [data-theme="discord"]) ul.switcher-list li a.selec
 	#buffer-header .title {
 		display: block;
 	}
+
+	/* Topic: one line with an ellipsis, tap to show it all. */
+	#buffer-header .description {
+		max-height: none;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		cursor: pointer;
+	}
+	/* Tapped: the full topic in a full-width panel dropping down from the
+	 * header, over the messages, so the header buttons don't squeeze it. */
+	#buffer-header {
+		position: relative;
+	}
+	#buffer-header .description-panel {
+		display: block;
+		position: absolute;
+		top: 100%;
+		left: 0;
+		right: 0;
+		z-index: 20;
+		box-sizing: border-box;
+		padding: 12px 16px;
+		max-height: 50vh;
+		overflow-y: auto;
+		overflow-wrap: break-word;
+		color: var(--main-color);
+		background: var(--main-background);
+		border-bottom: 1px solid var(--sidebar-background);
+		box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+	}
+	#buffer-header .description:focus {
+		outline: none;
+	}
 }
 
 @media (pointer: none), (pointer: coarse) {
 	#buffer-list li a, #member-list li a {
 		padding: 7px 10px;
 	}
+}
+
+/* Avatars: rendered always, shown only with the extended layout density.
+ * The nick-N class sets "color"; the circle is painted in that colour and
+ * the letter in the page background colour. */
+.avatar {
+	display: none;
+	flex: 0 0 auto;
+	width: 1.6em;
+	height: 1.6em;
+	border-radius: 50%;
+	align-items: center;
+	justify-content: center;
+	background: currentColor;
+	font-family: system-ui, sans-serif;
+	font-weight: 700;
+	line-height: 1;
+	vertical-align: middle;
+}
+.avatar > span {
+	color: var(--main-background);
+	font-size: 0.75em;
+}
+html[data-no-nick-colors] :is(#buffer, #member-list) .avatar {
+	color: var(--gray);
+}
+
+/* Extended layout: IRCCloud-style. A 32px avatar column, the nick on its
+ * own line with the message under it, the time on the right; consecutive
+ * messages from one nick (".continuation") drop the avatar and nick. */
+html[data-density="extended"] .avatar {
+	display: inline-flex;
+}
+html[data-density="extended"] #buffer .logline:has(> .prefix) {
+	display: grid;
+	grid-template-columns: 32px minmax(0, 1fr) max-content;
+	column-gap: 10px;
+	align-items: start;
+}
+html[data-density="extended"] #buffer .logline > .timestamp {
+	grid-column: 3;
+	grid-row: 1;
+	font-size: 0.8em;
+	padding-top: 0.15em;
+}
+html[data-density="extended"] #buffer .logline > .prefix {
+	grid-column: 1;
+	grid-row: 1;
+	text-align: center;
+}
+html[data-density="extended"] #buffer .logline > .body {
+	grid-column: 2;
+	grid-row: 1;
+}
+html[data-density="extended"] #buffer .logline.talk > .prefix,
+html[data-density="extended"] #buffer .logline.notice > .prefix {
+	display: contents;
+}
+html[data-density="extended"] #buffer .logline > .prefix > .avatar {
+	grid-column: 1;
+	grid-row: 1 / 3;
+	width: 32px;
+	height: 32px;
+	margin-top: 2px;
+}
+html[data-density="extended"] #buffer .logline > .prefix > .avatar > span {
+	font-size: 15px;
+}
+html[data-density="extended"] #buffer .logline > .prefix > .nick {
+	grid-column: 2;
+	grid-row: 1;
+	justify-self: start;
+	font-weight: 700;
+}
+html[data-density="extended"] #buffer .logline.talk > .body,
+html[data-density="extended"] #buffer .logline.notice > .body {
+	grid-row: 2;
+}
+html[data-density="extended"] #buffer .logline:not(.continuation):is(.talk, .notice) {
+	margin-top: 8px;
+}
+html[data-density="extended"] #buffer .logline.continuation > .prefix > :is(.avatar, .nick) {
+	display: none;
+}
+html[data-density="extended"] #buffer .logline.continuation > .body {
+	grid-row: 1;
+}
+html[data-density="extended"] #buffer .logline.continuation > .timestamp {
+	visibility: hidden;
+}
+html[data-density="extended"] #buffer .logline.continuation:hover > .timestamp {
+	visibility: visible;
+}
+html[data-density="extended"] #buffer .nick-caret {
+	display: none;
+}
+html[data-density="extended"] #buffer .logline:not(.talk, .notice, .me-tell, .foldgroup-summary) > .prefix {
+	visibility: hidden;
+}
+html[data-density="extended"] #member-list .avatar {
+	width: 24px;
+	height: 24px;
+	margin-right: 8px;
+}
+html[data-density="extended"] #member-list .avatar > span {
+	font-size: 12px;
+}
+html[data-density="extended"] #member-list li a {
+	display: flex;
+	align-items: center;
+	padding-top: 4px;
+	padding-bottom: 4px;
+}
+
+/* Compact layout: WeeChat-style columns, time | nick | message, with
+ * wrapped lines aligned under the message. Lines without a prefix
+ * (nags, separators) keep the plain flow. */
+html:not([data-density="extended"]) #buffer .logline:has(> .prefix) {
+	display: grid;
+	grid-template-columns: max-content var(--prefix-width, 12ch) minmax(0, 1fr);
+	column-gap: 0.5em;
+}
+html:not([data-density="extended"]) #buffer .logline > .prefix {
+	text-align: right;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+html:not([data-density="extended"]) #buffer .logline > .body {
+	min-width: 0;
+	padding-left: 0.5em;
+	border-left: 1px solid var(--sidebar-background);
+}
+html:not([data-density="extended"]) #buffer .nick-caret {
+	display: none;
+}
+#buffer .logline > .prefix {
+	color: var(--gray);
+	font-variant-ligatures: none; /* keep "-->" as three characters */
+}
+
+/* Display toggles (applyDisplay in components/app.js). */
+#buffer {
+	font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
+}
+html[data-proportional] #buffer {
+	font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+}
+html[data-text-size="small"] body #buffer {
+	font-size: 12px;
+}
+html[data-text-size="large"] body #buffer {
+	font-size: 17px;
+}
+html[data-no-nick-colors] #buffer .nick {
+	color: var(--main-color);
+}
+html[data-no-mode-symbols] #member-list .membership {
+	display: none;
 }

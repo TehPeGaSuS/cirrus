@@ -252,6 +252,11 @@ export const State = {
 			bouncerNetworks: new Map(),
 			settings: {
 				secondsInTimestamps: true,
+				density: "compact",
+				monospace: true,
+				textSize: "normal",
+				modeSymbols: true,
+				nickColors: true,
 				bufferEvents: BufferEventsDisplayMode.FOLD,
 				sendUnknownCommands: false,
 				theme: "auto",

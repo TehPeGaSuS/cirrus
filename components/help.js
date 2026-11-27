@@ -63,8 +63,8 @@ export default function Help() {
 	return html`
 		<h3>About</h3>
 		<p>
-			<strong>gamja</strong> is licensed under <a href="https://www.gnu.org/licenses/agpl-3.0.en.html" target="_blank" rel="noreferrer">AGPLv3</a>.
-			Source code is available <a href="https://git.0bin.xyz/pegasus/gamja" target="_blank" rel="noreferrer">on Gitea</a>.
+			<strong>Cirrus</strong> is a fork of <a href="https://codeberg.org/emersion/gamja" target="_blank" rel="noreferrer">gamja</a>, licensed under <a href="https://www.gnu.org/licenses/agpl-3.0.en.html" target="_blank" rel="noreferrer">AGPLv3</a>.
+			Source code is available <a href="https://github.com/TehPeGaSuS/cirrus" target="_blank" rel="noreferrer">on GitHub</a>.
 		</p>
 
 		<h3>Key bindings</h3>

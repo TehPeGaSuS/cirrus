@@ -5,15 +5,8 @@ import { strip as stripANSI } from "../lib/ansi.js";
 import { BufferType, ServerStatus, BufferEventsDisplayMode, getMessageURL, isMessageBeforeReceipt, SettingsContext } from "../state.js";
 import * as store from "../store.js";
 import Membership from "./membership.js";
+import Avatar, { djb2 } from "./avatar.js";
 
-function djb2(s) {
-	let hash = 5381;
-	for (let i = 0; i < s.length; i++) {
-		hash = (hash << 5) + hash + s.charCodeAt(i);
-		hash = hash >>> 0; // convert to uint32
-	}
-	return hash;
-}
 
 function Nick(props) {
 	function handleClick(event) {
@@ -95,7 +88,9 @@ function canFoldMessage(msg) {
 
 class LogLine extends Component {
 	shouldComponentUpdate(nextProps) {
-		return this.props.message !== nextProps.message || this.props.redacted !== nextProps.redacted;
+		return this.props.message !== nextProps.message
+			|| this.props.redacted !== nextProps.redacted
+			|| this.props.continuation !== nextProps.continuation;
 	}
 
 	render() {
@@ -129,6 +124,10 @@ class LogLine extends Component {
 
 		let lineClass = "";
 		let content;
+		// WeeChat-style prefix column: the nick for talk lines, a symbol
+		// for events. Compact layout lines these up in a column; extended
+		// layout flows them inline.
+		let prefix = "--";
 		let invitee, target, account;
 		switch (msg.command) {
 		case "NOTICE":
@@ -140,17 +139,18 @@ class LogLine extends Component {
 			if (ctcp) {
 				if (ctcp.command === "ACTION") {
 					lineClass = "me-tell";
-					content = html`* ${createNick(msg.prefix.name)} ${linkify(stripANSI(ctcp.param), onChannelClick)}`;
+					prefix = "*";
+					content = html`${createNick(msg.prefix.name)} ${linkify(stripANSI(ctcp.param), onChannelClick)}`;
 				} else {
 					content = html`
 						${createNick(msg.prefix.name)} has sent a CTCP command: ${ctcp.command} ${ctcp.param}
 					`;
 				}
 			} else {
-				let prefix = "<", suffix = ">";
+				let open = "<", close = ">";
 				if (msg.command === "NOTICE") {
 					lineClass += " notice";
-					prefix = suffix = "-";
+					open = close = "-";
 				}
 				if (this.props.redacted) {
 					content = html`<i>This message has been deleted.</i>`;
@@ -158,13 +158,7 @@ class LogLine extends Component {
 					content = html`${linkify(stripANSI(text), onChannelClick)}`;
 					lineClass += " talk";
 				}
-				content = html`
-					<span class="nick-caret" aria-hidden="true">${prefix}</span>
-					${createNick(msg.prefix.name)}
-					<span class="nick-caret" aria-hidden="true">${suffix}</span>
-					${" "}
-					${content}
-				`;
+				prefix = html`<${Avatar} nick=${msg.prefix.name}/><span class="nick-caret" aria-hidden="true">${open}</span>${createNick(msg.prefix.name)}<span class="nick-caret" aria-hidden="true">${close}</span>`;
 			}
 
 			let allowedPrefixes = server.statusMsg;
@@ -184,16 +178,19 @@ class LogLine extends Component {
 			}
 			break;
 		case "JOIN":
+			prefix = "-->";
 			content = html`
 				${createNick(msg.prefix.name)} has joined
 			`;
 			break;
 		case "PART":
+			prefix = "<--";
 			content = html`
 				${createNick(msg.prefix.name)} has left
 			`;
 			break;
 		case "QUIT":
+			prefix = "<--";
 			content = html`
 				${createNick(msg.prefix.name)} has quit
 			`;
@@ -390,10 +387,12 @@ class LogLine extends Component {
 		}
 
 		return html`
-			<div class="logline ${lineClass}" data-key=${msg.key} role="listitem">
+			<div class="logline ${lineClass}${this.props.continuation ? " continuation" : ""}" data-key=${msg.key} role="listitem">
 				<${Timestamp} date=${new Date(msg.tags.time)} url=${getMessageURL(buf, msg, bouncerNetwork)}/>
 				${" "}
-				${content}
+				<span class="prefix">${prefix}</span>
+				${" "}
+				<span class="body">${content}</span>
 			</div>
 		`;
 	}
@@ -555,10 +554,11 @@ class FoldGroup extends Component {
 						}
 					}}
 				>
-					<span class="foldgroup-toggle">${expanded ? "▾" : "▸"}</span>
 					${timestamp}
 					${" "}
-					${content}
+					<span class="prefix"><span class="foldgroup-toggle">${expanded ? "▾" : "▸"}</span></span>
+					${" "}
+					<span class="body">${content}</span>
 				</div>
 				${events}
 			</div>
@@ -761,11 +761,12 @@ export default class Buffer extends Component {
 		let onNickClick = this.props.onNickClick;
 		let onVerifyClick = this.props.onVerifyClick;
 
-		function createLogLine(msg) {
+		function createLogLine(msg, continuation) {
 			return html`
 				<${LogLine}
 					key=${"msg-" + msg.key}
 					message=${msg}
+					continuation=${continuation}
 					buffer=${buf}
 					server=${server}
 					bouncerNetwork=${bouncerNetwork}
@@ -850,6 +851,9 @@ export default class Buffer extends Component {
 		let prevDate = new Date();
 		let foldMessages = [];
 		let lastMonitor = null;
+		// The previous plain message, for grouping consecutive messages from
+		// one nick under a single avatar (extended layout).
+		let lastTalk = null;
 		buf.messages.forEach((msg) => {
 			let sep = [];
 
@@ -880,6 +884,7 @@ export default class Buffer extends Component {
 				children.push(createFoldGroup(foldMessages));
 				children.push(...sep);
 				foldMessages = [];
+				lastTalk = null;
 			}
 
 			// TODO: consider checking the time difference too
@@ -891,9 +896,17 @@ export default class Buffer extends Component {
 			if (foldMessages.length > 0) {
 				children.push(createFoldGroup(foldMessages));
 				foldMessages = [];
+				lastTalk = null;
 			}
 
-			children.push(createLogLine(msg));
+			let isTalk = (msg.command === "PRIVMSG" || msg.command === "NOTICE") && msg.prefix && !irc.parseCTCP(msg);
+			let continuation = isTalk && lastTalk !== null
+				&& lastTalk.command === msg.command
+				&& lastTalk.prefix.name === msg.prefix.name
+				&& date - new Date(lastTalk.tags.time) < 5 * 60 * 1000;
+			lastTalk = isTalk ? msg : null;
+
+			children.push(createLogLine(msg, continuation));
 		});
 		children.push(createFoldGroup(foldMessages));
 

@@ -1,6 +1,6 @@
 {
-	"name": "gamja IRC client",
-	"short_name": "gamja",
+	"name": "Cirrus IRC client",
+	"short_name": "Cirrus",
 	"start_url": ".",
 	"display": "standalone",
 	"scope": "."

@@ -1,8 +1,7 @@
-# [gamja]
+# [Cirrus]
 
-A simple IRC web client.
-
-<img src="https://fs.emersion.fr/protected/img/gamja/main.png" alt="Screenshot" width="800">
+An IRCCloud-style IRC web client, built for [soju]. Cirrus is a fork of
+[upstream gamja].
 
 ## Usage
 
@@ -33,25 +32,30 @@ Optionally, [Parcel] can be used to build a minified version of gamja.
 
 ## Configuration
 
-gamja can be configured via a [configuration file] and via [URL parameters].
+Cirrus can be configured via a [configuration file] and via [URL parameters].
 
 ## Contributing
 
 This is a fork of [upstream gamja]. Send patches or report bugs on
-[Forgejo]. Discuss in [#soju on Libera Chat].
+[GitHub], not upstream.
 
 ## License
 
 AGPLv3, see LICENSE.
 
 Copyright (C) 2020 The gamja Contributors
+Copyright (C) 2026 The Cirrus Contributors
 
-[gamja]: https://git.0bin.xyz/pegasus/gamja
+The Cloud theme's dark palettes (Ash, Dusk, Emerald, Orchid, Rust, Sand,
+Tropic) are derived from IRCCloud Android's `generate-theme.py`,
+Copyright (c) 2015 IRCCloud, Ltd., licensed under the Apache License 2.0.
+
+[Cirrus]: https://github.com/TehPeGaSuS/cirrus
+[soju]: https://soju.im
 [upstream gamja]: https://codeberg.org/emersion/gamja
-[Forgejo]: https://git.0bin.xyz/pegasus/gamja
-[Issue tracker]: https://git.0bin.xyz/pegasus/gamja/issues
+[GitHub]: https://github.com/TehPeGaSuS/cirrus
+[Issue tracker]: https://github.com/TehPeGaSuS/cirrus/issues
 [Parcel]: https://parceljs.org
 [configure an HTTP server]: doc/setup.md
 [configuration file]: doc/config-file.md
 [URL parameters]: doc/url-params.md
-[#soju on Libera Chat]: ircs://irc.libera.chat/#soju

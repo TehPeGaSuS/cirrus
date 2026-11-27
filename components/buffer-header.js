@@ -1,4 +1,4 @@
-import { html } from "../lib/index.js";
+import { html, Component } from "../lib/index.js";
 import linkify from "../lib/linkify.js";
 import { strip as stripANSI } from "../lib/ansi.js";
 import { BufferType, ServerStatus, getServerName } from "../state.js";
@@ -18,6 +18,76 @@ function NickStatus(props) {
 	};
 	let text = textMap[props.status];
 	return html`<span class="status status-${props.status}" title=${text}>●</span>`;
+}
+
+// The topic/description line. On phones CSS clamps it to one line with an
+// ellipsis; tapping it toggles the full text. Taps on links inside it are
+// left alone.
+class Description extends Component {
+	state = { expanded: false };
+
+	constructor(props) {
+		super(props);
+		this.handleClick = this.handleClick.bind(this);
+		this.handleKeyDown = this.handleKeyDown.bind(this);
+		this.handleDocumentClick = this.handleDocumentClick.bind(this);
+	}
+
+	componentDidUpdate(prevProps, prevState) {
+		if (this.state.expanded && !prevState.expanded) {
+			document.addEventListener("click", this.handleDocumentClick);
+		} else if (!this.state.expanded && prevState.expanded) {
+			document.removeEventListener("click", this.handleDocumentClick);
+		}
+	}
+
+	componentWillUnmount() {
+		document.removeEventListener("click", this.handleDocumentClick);
+	}
+
+	// A tap anywhere outside the topic closes the panel.
+	handleDocumentClick(event) {
+		if (!event.target.closest(".description, .description-panel")) {
+			this.setState({ expanded: false });
+		}
+	}
+
+	handleClick(event) {
+		if (event.target.closest("a")) {
+			return;
+		}
+		this.setState((state) => ({ expanded: !state.expanded }));
+	}
+
+	handleKeyDown(event) {
+		if (event.key === "Enter" || event.key === " ") {
+			event.preventDefault();
+			this.setState((state) => ({ expanded: !state.expanded }));
+		}
+	}
+
+	render() {
+		// On phones the full text opens in a separate full-width panel under
+		// the header (see style.css); desktop CSS never shows the panel.
+		let panel = null;
+		if (this.state.expanded) {
+			panel = html`
+				<div class="description-panel" onClick=${this.handleClick}>
+					${this.props.children}
+				</div>
+			`;
+		}
+		return html`
+			<div
+				class="description"
+				tabindex="0"
+				aria-expanded=${this.state.expanded}
+				onClick=${this.handleClick}
+				onKeyDown=${this.handleKeyDown}
+			>${this.props.children}</div>
+			${panel}
+		`;
+	}
 }
 
 export default function BufferHeader(props) {
@@ -224,7 +294,7 @@ export default function BufferHeader(props) {
 
 	return html`
 		<div class="title">${name}</div>
-		${description ? html`<div class="description">${description}</div>` : null}
+		${description ? html`<${Description} key=${props.buffer.id}>${description}</${Description}>` : null}
 		<div class="actions">${actions}</div>
 	`;
 }

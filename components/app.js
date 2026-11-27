@@ -54,10 +54,42 @@ const configPromise = fetch("./config.json")
 const CHATHISTORY_MAX_SIZE = 4000;
 
 function applyTheme(theme) {
+	let root = document.documentElement;
+	// "cloud-dusk" etc. are the Cloud layout with an IRCCloud colour palette.
+	let palette = null;
+	if (theme && theme.startsWith("cloud-")) {
+		palette = theme.slice("cloud-".length);
+		theme = "cloud";
+	}
 	if (!theme || theme === "auto") {
-		document.documentElement.removeAttribute("data-theme");
+		root.removeAttribute("data-theme");
 	} else {
-		document.documentElement.setAttribute("data-theme", theme);
+		root.setAttribute("data-theme", theme);
+	}
+	if (palette) {
+		root.setAttribute("data-palette", palette);
+	} else {
+		root.removeAttribute("data-palette");
+	}
+}
+
+// Display settings live as attributes on <html> so CSS can react without
+// re-rendering the (memoized) message list.
+function applyDisplay(settings) {
+	let root = document.documentElement;
+	let attrs = {
+		"data-density": settings.density === "extended" ? "extended" : null,
+		"data-proportional": settings.monospace === false ? "" : null,
+		"data-text-size": settings.textSize && settings.textSize !== "normal" ? settings.textSize : null,
+		"data-no-mode-symbols": settings.modeSymbols === false ? "" : null,
+		"data-no-nick-colors": settings.nickColors === false ? "" : null,
+	};
+	for (let [name, value] of Object.entries(attrs)) {
+		if (value === null) {
+			root.removeAttribute(name);
+		} else {
+			root.setAttribute(name, value);
+		}
 	}
 }
 
@@ -278,8 +310,13 @@ export default class App extends Component {
 			...this.state.settings,
 			...store.settings.load(),
 		};
+		if (this.state.settings.theme === "discord") {
+			// The Discord-ish theme was removed from this fork.
+			this.state.settings.theme = "auto";
+		}
 		this.state.collapsedNetworks = new Set(store.collapsedNetworks.load() || []);
 		applyTheme(this.state.settings.theme);
+		applyDisplay(this.state.settings);
 
 		this.bufferStore = new store.Buffer();
 
@@ -2151,6 +2188,7 @@ export default class App extends Component {
 		store.settings.put(settings);
 		this.setState({ settings });
 		applyTheme(settings.theme);
+		applyDisplay(settings);
 	}
 
 	handleThemeSwitcherChange(theme) {
@@ -2490,6 +2528,21 @@ export default class App extends Component {
 			privmsgMaxLen = irc.getMaxPrivmsgLen(client.isupport, client.nick, activeBuffer.name);
 		}
 
+		let drawerBackdrop = null;
+		if (this.state.openPanels.bufferList || this.state.openPanels.memberList) {
+			drawerBackdrop = html`
+				<button
+					type="button"
+					class="drawer-backdrop"
+					aria-label="Close panel"
+					onClick=${() => {
+						this.closeBufferList();
+						this.closeMemberList();
+					}}
+				></button>
+			`;
+		}
+
 		let app = html`
 			<section
 				id="buffer-list"
@@ -2537,6 +2590,7 @@ export default class App extends Component {
 				</section>
 			</>
 			${memberList}
+			${drawerBackdrop}
 			<${Composer}
 				ref=${this.composer}
 				client=${activeClient}

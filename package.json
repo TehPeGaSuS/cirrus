@@ -1,5 +1,5 @@
 {
-  "name": "gamja",
+  "name": "cirrus",
   "type": "module",
   "dependencies": {
     "htm": "^3.0.4",
