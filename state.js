@@ -257,6 +257,8 @@ export const State = {
 				textSize: "normal",
 				modeSymbols: true,
 				nickColors: true,
+				formatCode: true,
+				formatQuotes: true,
 				bufferEvents: BufferEventsDisplayMode.FOLD,
 				sendUnknownCommands: false,
 				theme: "auto",

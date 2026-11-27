@@ -15,6 +15,8 @@ export default class SettingsForm extends Component {
 		this.state.textSize = props.settings.textSize;
 		this.state.modeSymbols = props.settings.modeSymbols;
 		this.state.nickColors = props.settings.nickColors;
+		this.state.formatCode = props.settings.formatCode;
+		this.state.formatQuotes = props.settings.formatQuotes;
 
 		this.handleInput = this.handleInput.bind(this);
 		this.handleSubmit = this.handleSubmit.bind(this);
@@ -126,6 +128,17 @@ export default class SettingsForm extends Component {
 				<label>
 					<input type="checkbox" name="modeSymbols" checked=${this.state.modeSymbols !== false}/>
 					Show mode symbols (@, +) in the member list
+				</label>
+				<br/><br/>
+
+				<label>
+					<input type="checkbox" name="formatCode" checked=${this.state.formatCode !== false}/>
+					Format \`inline code\`
+				</label>
+				<br/>
+				<label>
+					<input type="checkbox" name="formatQuotes" checked=${this.state.formatQuotes !== false}/>
+					Format quoted text (lines starting with "&gt; ")
 				</label>
 				<br/><br/>
 

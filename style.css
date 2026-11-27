@@ -1440,3 +1440,41 @@ html[data-no-nick-colors] #buffer .nick {
 html[data-no-mode-symbols] #member-list .membership {
 	display: none;
 }
+
+/* Message formatting (lib/format.js). Markers stay in the DOM and are
+ * shown again when a formatting setting is off. */
+#buffer .fmt-marker {
+	display: none;
+}
+#buffer .fmt-code {
+	font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
+	font-size: 0.92em;
+	padding: 0.05em 0.35em;
+	border-radius: 4px;
+	color: var(--main-color);
+	background: color-mix(in srgb, var(--main-color) 10%, transparent);
+	border: 1px solid color-mix(in srgb, var(--main-color) 14%, transparent);
+}
+#buffer .fmt-quote {
+	display: inline-block;
+	padding-left: 0.6em;
+	border-left: 3px solid color-mix(in srgb, var(--main-color) 30%, transparent);
+	color: color-mix(in srgb, var(--main-color) 75%, transparent);
+}
+html[data-no-format-code] #buffer .fmt-code .fmt-marker,
+html[data-no-format-quotes] #buffer .fmt-quote > .fmt-marker {
+	display: inline;
+}
+html[data-no-format-code] #buffer .fmt-code {
+	font: inherit;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+}
+html[data-no-format-quotes] #buffer .fmt-quote {
+	display: inline;
+	padding-left: 0;
+	border-left: 0;
+	color: inherit;
+}

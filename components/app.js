@@ -83,6 +83,8 @@ function applyDisplay(settings) {
 		"data-text-size": settings.textSize && settings.textSize !== "normal" ? settings.textSize : null,
 		"data-no-mode-symbols": settings.modeSymbols === false ? "" : null,
 		"data-no-nick-colors": settings.nickColors === false ? "" : null,
+		"data-no-format-code": settings.formatCode === false ? "" : null,
+		"data-no-format-quotes": settings.formatQuotes === false ? "" : null,
 	};
 	for (let [name, value] of Object.entries(attrs)) {
 		if (value === null) {
