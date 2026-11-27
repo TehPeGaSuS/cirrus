@@ -654,9 +654,12 @@ export const State = {
 				if (membership === undefined) {
 					return;
 				}
+				// Delete before set: for a case-only change (tester ->
+				// Tester) both names are the same key, so set-then-delete
+				// would drop us from the member list.
 				let members = new irc.CaseMapMap(buf.members);
-				members.set(newNick, membership);
 				members.delete(msg.prefix.name);
+				members.set(newNick, membership);
 				buffers.set(buf.id, { ...buf, members });
 			});
 			state = { ...state, buffers };
@@ -667,8 +670,8 @@ export const State = {
 				if (!user) {
 					return;
 				}
-				users.set(newNick, user);
 				users.delete(msg.prefix.name);
+				users.set(newNick, user);
 				return { users };
 			});
 			state = { ...state, ...update };
