@@ -115,7 +115,7 @@ export default class Composer extends Component {
 		if (this.props.buffer && text.trim()) {
 			this.pushHistory(this.props.buffer.id, text);
 		}
-		this.setState({ text: "" });
+		this.setState({ text: "", formatterOpen: false });
 	}
 
 	// Cycle through this buffer's input history on Up/Down. While
@@ -582,12 +582,23 @@ export default class Composer extends Component {
 		this.setState({ text: this.textInput.current.value });
 	}
 
+	// Clicking anywhere outside the composer closes the formatter. Clicks in
+	// the input keep it open, so text can be selected and then formatted.
+	handleDocumentClick(event) {
+		if (this.state.formatterOpen && !event.target.closest("#composer")) {
+			this.setState({ formatterOpen: false });
+		}
+	}
+
 	componentDidMount() {
+		this.handleDocumentClick = this.handleDocumentClick.bind(this);
+		document.addEventListener("click", this.handleDocumentClick);
 		window.addEventListener("keydown", this.handleWindowKeyDown);
 		window.addEventListener("paste", this.handleWindowPaste);
 	}
 
 	componentWillUnmount() {
+		document.removeEventListener("click", this.handleDocumentClick);
 		window.removeEventListener("keydown", this.handleWindowKeyDown);
 		window.removeEventListener("paste", this.handleWindowPaste);
 	}
