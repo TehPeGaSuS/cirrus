@@ -1950,6 +1950,8 @@ html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline > 
 	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline:has(> .prefix) {
 		display: block;
 		white-space: normal;
+		/* A one-space inset for the nick and every wrapped line alike. */
+		padding-left: 1ch;
 	}
 	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline > .body {
 		white-space: pre-wrap;
