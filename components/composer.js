@@ -1,6 +1,7 @@
 import { html, Component, createRef } from "../lib/index.js";
 import Formatter, { FORMAT, FORMAT_CODES_RE } from "./formatter.js";
 import formatMessage from "../lib/format.js";
+import splitMessage from "../lib/split.js";
 
 const uploadIcon = html`
 	<svg width="1em" height="1em" viewBox="0 0 24 24"
@@ -204,7 +205,24 @@ export default class Composer extends Component {
 		this.insertFormat(open, FORMAT.color);
 	}
 
+	// Grows the textarea with its content, up to 3 lines (then it scrolls).
+	autoGrow() {
+		let el = this.textInput.current;
+		if (!el) {
+			return;
+		}
+		el.style.height = "auto";
+		let style = getComputedStyle(el);
+		let lineHeight = parseFloat(style.lineHeight) || 20;
+		let extra = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)
+			+ parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+		let max = lineHeight * 3 + extra;
+		el.style.height = Math.min(el.scrollHeight + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth), max) + "px";
+		el.style.overflowY = el.scrollHeight + extra > max + 1 ? "auto" : "hidden";
+	}
+
 	componentDidUpdate() {
+		this.autoGrow();
 		if (this.pendingCaret !== null && this.textInput.current) {
 			this.textInput.current.setSelectionRange(this.pendingCaret, this.pendingCaret);
 			this.pendingCaret = null;
@@ -232,7 +250,23 @@ export default class Composer extends Component {
 			return;
 		}
 
+		// Enter sends, Shift+Enter starts a new line (each line is sent as
+		// its own message). Not while an IME is composing.
+		if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+			event.preventDefault();
+			input.form.requestSubmit();
+			return;
+		}
+
 		if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+			// In a multi-line message, Up/Down move between lines; only the
+			// first (Up) or last (Down) line browses history.
+			let caret = input.selectionStart;
+			let before = input.value.slice(0, caret);
+			let after = input.value.slice(caret);
+			if ((event.key === "ArrowUp" && before.includes("\n")) || (event.key === "ArrowDown" && after.includes("\n"))) {
+				return;
+			}
 			this.handleHistoryKeyDown(event);
 			return;
 		}
@@ -659,6 +693,15 @@ export default class Composer extends Component {
 			`;
 		}
 
+		// Long messages are split on send (lib/split.js): say so up front.
+		let splitInfo = null;
+		if (this.props.maxLen && this.state.text && !this.state.text.startsWith("/")) {
+			let count = splitMessage(this.state.text, this.props.maxLen).length;
+			if (count > 1) {
+				splitInfo = html`<span class="composer-split" title="Too long for one IRC line: it will be sent as ${count} messages">${count} msgs</span>`;
+			}
+		}
+
 		// Control codes are invisible in the input: preview them.
 		let preview = null;
 		if (FORMAT_CODES_RE.test(this.state.text)) {
@@ -683,9 +726,9 @@ export default class Composer extends Component {
 				${formatter}
 				${preview}
 				${nickLabel}
-				<input
-					type="text"
+				<textarea
 					name="text"
+					rows="1"
 					ref=${this.textInput}
 					value=${this.state.text}
 					autocomplete="off"
@@ -693,8 +736,8 @@ export default class Composer extends Component {
 					enterkeyhint="send"
 					onKeyDown=${this.handleInputKeyDown}
 					onPaste=${this.handleInputPaste}
-					maxlength=${this.props.maxLen}
-				/>
+				></textarea>
+				${splitInfo}
 				${uploadButton}
 				${formatButton}
 			</form>

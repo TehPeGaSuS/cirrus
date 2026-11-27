@@ -496,13 +496,18 @@ button.danger:hover {
 	from { transform: rotate(0deg); }
 	to { transform: rotate(360deg); }
 }
-#composer input[type="text"] {
+#composer textarea {
 	flex: 1;
+	align-self: center;
+	resize: none;
+	overflow-y: hidden;
+	font: inherit;
+	line-height: 1.35;
 	height: 35px;
 	box-sizing: border-box;
 	padding: 10px;
 }
-#composer input[type="text"], #composer input[type="text"]:focus {
+#composer textarea, #composer textarea:focus {
 	border: none;
 	background: none;
 	outline: none;
@@ -1716,4 +1721,17 @@ html[data-no-composer-modes] #composer-nick .composer-modes {
 	#composer-nick .composer-modes {
 		display: none;
 	}
+}
+
+/* "N msgs": the message will be split into N IRC lines on send. */
+.composer-split {
+	flex: 0 0 auto;
+	align-self: center;
+	margin-left: 6px;
+	padding: 2px 6px;
+	border-radius: 999px;
+	font-size: 0.75em;
+	white-space: nowrap;
+	color: var(--main-background);
+	background: var(--gray);
 }

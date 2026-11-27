@@ -302,7 +302,7 @@ html[data-theme="cloud"] #composer {
 	gap: 8px;
 }
 
-html[data-theme="cloud"] #composer input[type="text"] {
+html[data-theme="cloud"] #composer textarea {
 	color: var(--main-color);
 	background: var(--cloud-surface);
 	border: 1px solid var(--cloud-input-border);
@@ -311,7 +311,7 @@ html[data-theme="cloud"] #composer input[type="text"] {
 	font-size: 15px;
 }
 
-html[data-theme="cloud"] #composer input[type="text"]:focus {
+html[data-theme="cloud"] #composer textarea:focus {
 	border-color: var(--cloud-accent);
 }
 
@@ -558,7 +558,7 @@ html[data-theme="cloud"] .dialog .dialog-body {
 		font-size: 16px;
 	}
 
-	html[data-theme="cloud"] #composer input[type="text"] {
+	html[data-theme="cloud"] #composer textarea {
 		font-size: 16px; /* stops iOS zooming in on focus */
 	}
 
