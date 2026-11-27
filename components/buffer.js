@@ -520,13 +520,17 @@ class FoldGroup extends Component {
 			<${Timestamp} date=${firstDate} url=${getMessageURL(buf, msgs[0], bouncerNetwork)}/>
 		`;
 		if (lastDate - firstDate > 60 * 100) {
-			timestamp = [
-				timestamp,
-				" — ",
-				html`
-					<${Timestamp} date=${lastDate} url=${getMessageURL(buf, lastMsg, bouncerNetwork)}/>
-				`,
-			];
+			// One element, so column layouts see a single timestamp; the
+			// compact layout hides the end of the range.
+			timestamp = html`
+				<span class="timestamp timestamp-range">
+					${timestamp}
+					<span class="timestamp-range-end">
+						${" — "}
+						<${Timestamp} date=${lastDate} url=${getMessageURL(buf, lastMsg, bouncerNetwork)}/>
+					</span>
+				</span>
+			`;
 		}
 
 		let expanded = this.state.expanded;

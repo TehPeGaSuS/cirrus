@@ -1744,3 +1744,7 @@ html[data-no-unread-counts] #buffer-list li:not(.unread-highlight) .unread-badge
 	font-size: 0.85em;
 	color: var(--gray);
 }
+
+html:not([data-density="extended"]) #buffer .timestamp-range-end {
+	display: none;
+}
