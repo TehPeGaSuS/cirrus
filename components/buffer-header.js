@@ -90,6 +90,57 @@ class Description extends Component {
 	}
 }
 
+// The header's action buttons. On phones (CSS) they fold into a "⋮" menu
+// so the title keeps its room; on wider screens the menu button is hidden
+// and the actions show inline as before.
+class HeaderActions extends Component {
+	state = { open: false };
+
+	constructor(props) {
+		super(props);
+		this.handleDocumentClick = this.handleDocumentClick.bind(this);
+	}
+
+	componentDidUpdate(prevProps, prevState) {
+		if (this.state.open && !prevState.open) {
+			document.addEventListener("click", this.handleDocumentClick);
+		} else if (!this.state.open && prevState.open) {
+			document.removeEventListener("click", this.handleDocumentClick);
+		}
+	}
+
+	componentWillUnmount() {
+		document.removeEventListener("click", this.handleDocumentClick);
+	}
+
+	handleDocumentClick(event) {
+		if (!event.target.closest(".header-menu-button")) {
+			// Clicks on a menu item (a button) or outside close the menu;
+			// a select stays open until its value changes.
+			if (event.target.closest(".actions select")) {
+				return;
+			}
+			this.setState({ open: false });
+		}
+	}
+
+	render() {
+		return html`
+			<button
+				type="button"
+				class="header-menu-button"
+				aria-label="More actions"
+				aria-expanded=${this.state.open}
+				onClick=${() => this.setState((s) => ({ open: !s.open }))}
+			>⋮</button>
+			<div
+				class="actions${this.state.open ? " open" : ""}"
+				onChange=${() => this.setState({ open: false })}
+			>${this.props.children}</div>
+		`;
+	}
+}
+
 export default function BufferHeader(props) {
 	let fullyConnected = props.server.status === ServerStatus.REGISTERED;
 	if (props.bouncerNetwork) {
@@ -313,6 +364,6 @@ export default function BufferHeader(props) {
 	return html`
 		<div class="title">${name}</div>
 		${description ? html`<${Description} key=${props.buffer.id}>${description}</${Description}>` : null}
-		<div class="actions">${actions}</div>
+		<${HeaderActions} key=${props.buffer.id}>${actions}</${HeaderActions}>
 	`;
 }
