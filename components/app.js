@@ -98,6 +98,7 @@ function applyDisplay(settings) {
 		"data-no-mention-colors": settings.mentionColors === false ? "" : null,
 		"data-no-composer-nick": settings.composerNick === false ? "" : null,
 		"data-no-composer-modes": settings.composerModes === false ? "" : null,
+		"data-no-unread-counts": settings.unreadCounts === false ? "" : null,
 		// "Format messages" is the master switch over each formatting option.
 		"data-no-format-code": settings.formatMessages === false || settings.formatCode === false ? "" : null,
 		"data-no-format-quotes": settings.formatMessages === false || settings.formatQuotes === false ? "" : null,
@@ -807,12 +808,24 @@ export default class App extends Component {
 		window.location = this.computeWindowHash();
 	}
 
+	// Extra highlight words from Settings (comma or space separated),
+	// matched like our nick: whole words, case-insensitive.
+	isHighlightWord(client, msg) {
+		let words = (this.state.settings.highlightWords || "").split(/[\s,]+/).filter(Boolean);
+		if (words.length === 0 || (msg.prefix && client.isMyNick(msg.prefix.name))) {
+			return false;
+		}
+		return words.some((word) => irc.isHighlight(msg, word, client.cm));
+	}
+
 	prepareChatMessage(serverID, msg) {
 		// Treat server-wide broadcasts as highlights. They're sent by server
 		// operators and can contain important information.
 		if (msg.isHighlight === undefined) {
 			let client = this.clients.get(serverID);
-			msg.isHighlight = irc.isHighlight(msg, client.nick, client.cm) || irc.isServerBroadcast(msg);
+			msg.isHighlight = irc.isHighlight(msg, client.nick, client.cm)
+				|| this.isHighlightWord(client, msg)
+				|| irc.isServerBroadcast(msg);
 		}
 
 		if (!msg.tags) {

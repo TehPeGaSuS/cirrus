@@ -1735,3 +1735,12 @@ html[data-no-composer-modes] #composer-nick .composer-modes {
 	color: var(--main-background);
 	background: var(--gray);
 }
+
+html[data-no-unread-counts] #buffer-list li:not(.unread-highlight) .unread-badge {
+	display: none;
+}
+.settings-hint {
+	margin-top: 4px;
+	font-size: 0.85em;
+	color: var(--gray);
+}

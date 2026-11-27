@@ -19,6 +19,8 @@ export default class SettingsForm extends Component {
 		this.state.nickColors = props.settings.nickColors;
 		this.state.mentionColors = props.settings.mentionColors;
 		this.state.composerNick = props.settings.composerNick;
+		this.state.unreadCounts = props.settings.unreadCounts;
+		this.state.highlightWords = props.settings.highlightWords || "";
 		this.state.composerModes = props.settings.composerModes;
 		this.state.formatMessages = props.settings.formatMessages;
 		this.state.formatCode = props.settings.formatCode;
@@ -151,6 +153,22 @@ export default class SettingsForm extends Component {
 						…with my user modes, e.g. (+iw)
 					</label>
 				</div>
+				<br/>
+				<label>
+					Highlight words:
+					<input
+						type="text"
+						name="highlightWords"
+						value=${this.state.highlightWords}
+						placeholder="e.g. pegasus, ptirc"
+					/>
+				</label>
+				<div class="settings-hint">Besides your nick. Separate with commas or spaces; whole words, any case.</div>
+				<br/>
+				<label>
+					<input type="checkbox" name="unreadCounts" checked=${this.state.unreadCounts !== false}/>
+					Show unread message counts in the channel list
+				</label>
 				<br/>
 				<label>
 					<input type="checkbox" name="modeSymbols" checked=${this.state.modeSymbols !== false}/>

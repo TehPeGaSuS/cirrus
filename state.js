@@ -277,6 +277,8 @@ export const State = {
 				modeSymbols: true,
 				nickColors: true,
 				composerNick: true,
+				unreadCounts: true,
+				highlightWords: "",
 				composerModes: true,
 				mentionColors: true,
 				formatMessages: true,
