@@ -1478,3 +1478,10 @@ html[data-no-format-quotes] #buffer .fmt-quote {
 	border-left: 0;
 	color: inherit;
 }
+
+.settings-suboptions {
+	margin: 4px 0 0 1.6em;
+}
+.settings-suboptions label:has(input:disabled) {
+	opacity: 0.5;
+}
