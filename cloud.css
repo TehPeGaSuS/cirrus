@@ -260,10 +260,8 @@ html[data-theme="cloud"] #buffer {
 	color: var(--gray);
 }
 
-/* The chat log follows the "Monospace font" setting (see style.css). */
-html[data-theme="cloud"] #buffer {
-	font-size: 14px;
-}
+/* The chat log's font and size follow the "Monospace font" and "Text size"
+ * settings (see style.css). */
 
 html[data-theme="cloud"]:not([data-density="extended"]) #buffer .logline > .body {
 	border-left-color: var(--cloud-border);

@@ -255,7 +255,7 @@ export const State = {
 				clock24: true,
 				density: "compact",
 				monospace: true,
-				textSize: "normal",
+				// fontSize: unset means "old textSize setting, else 14"
 				modeSymbols: true,
 				nickColors: true,
 				mentionColors: true,

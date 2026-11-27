@@ -73,6 +73,18 @@ function applyTheme(theme) {
 	}
 }
 
+const FONT_SIZE_MIN = 10;
+const FONT_SIZE_MAX = 22;
+
+// Chat text size in px, 10-22; also migrates the old Small/Normal/Large.
+function chatFontSize(settings) {
+	let size = parseInt(settings.fontSize, 10);
+	if (isNaN(size)) {
+		size = { small: 12, large: 17 }[settings.textSize] || 14;
+	}
+	return Math.min(FONT_SIZE_MAX, Math.max(FONT_SIZE_MIN, size));
+}
+
 // Display settings live as attributes on <html> so CSS can react without
 // re-rendering the (memoized) message list.
 function applyDisplay(settings) {
@@ -80,7 +92,6 @@ function applyDisplay(settings) {
 	let attrs = {
 		"data-density": settings.density === "extended" ? "extended" : null,
 		"data-proportional": settings.monospace === false ? "" : null,
-		"data-text-size": settings.textSize && settings.textSize !== "normal" ? settings.textSize : null,
 		"data-no-mode-symbols": settings.modeSymbols === false ? "" : null,
 		"data-no-nick-colors": settings.nickColors === false ? "" : null,
 		"data-no-mention-colors": settings.mentionColors === false ? "" : null,
@@ -89,6 +100,7 @@ function applyDisplay(settings) {
 		"data-no-format-quotes": settings.formatMessages === false || settings.formatQuotes === false ? "" : null,
 		"data-no-format-colors": settings.formatMessages === false || settings.formatColors === false ? "" : null,
 	};
+	root.style.setProperty("--chat-font-size", chatFontSize(settings) + "px");
 	for (let [name, value] of Object.entries(attrs)) {
 		if (value === null) {
 			root.removeAttribute(name);

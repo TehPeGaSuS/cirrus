@@ -13,7 +13,8 @@ export default class SettingsForm extends Component {
 		this.state.theme = props.settings.theme;
 		this.state.density = props.settings.density;
 		this.state.monospace = props.settings.monospace;
-		this.state.textSize = props.settings.textSize;
+		this.state.fontSize = props.settings.fontSize
+			?? ({ small: 12, large: 17 }[props.settings.textSize] || 14);
 		this.state.modeSymbols = props.settings.modeSymbols;
 		this.state.nickColors = props.settings.nickColors;
 		this.state.mentionColors = props.settings.mentionColors;
@@ -109,13 +110,17 @@ export default class SettingsForm extends Component {
 				</label>
 				<br/><br/>
 
-				<label>
+				<label class="font-size-setting">
 					Text size:
-					<select name="textSize">
-						<option value="small" selected=${this.state.textSize === "small"}>Small</option>
-						<option value="normal" selected=${!this.state.textSize || this.state.textSize === "normal"}>Normal</option>
-						<option value="large" selected=${this.state.textSize === "large"}>Large</option>
-					</select>
+					<input
+						type="range"
+						name="fontSize"
+						min="10"
+						max="22"
+						step="1"
+						value=${this.state.fontSize}
+					/>
+					<output>${this.state.fontSize}px</output>
 				</label>
 				<br/><br/>
 

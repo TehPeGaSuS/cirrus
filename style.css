@@ -1428,11 +1428,8 @@ html:not([data-density="extended"]) #buffer .nick-caret {
 html[data-proportional] #buffer {
 	font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
 }
-html[data-text-size="small"] body #buffer {
-	font-size: 12px;
-}
-html[data-text-size="large"] body #buffer {
-	font-size: 17px;
+html body #buffer {
+	font-size: var(--chat-font-size, 14px);
 }
 html[data-no-nick-colors] #buffer .nick {
 	color: var(--main-color);
@@ -1527,4 +1524,18 @@ html[data-no-format-colors] #buffer :is(.irc-bold, .irc-italic, .irc-underline, 
 html[data-no-mention-colors] #buffer .mention {
 	color: inherit;
 	font-weight: inherit;
+}
+
+.font-size-setting {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.font-size-setting input[type="range"] {
+	flex: 1;
+	max-width: 220px;
+}
+.font-size-setting output {
+	min-width: 3.5em;
+	font-variant-numeric: tabular-nums;
 }
