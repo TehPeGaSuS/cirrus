@@ -1,4 +1,5 @@
 import * as irc from "../lib/irc.js";
+import splitMessage from "../lib/split.js";
 import Client from "../lib/client.js";
 import * as oauth2 from "../lib/oauth2.js";
 import Buffer from "./buffer.js";
@@ -1807,12 +1808,21 @@ export default class App extends Component {
 		let serverID = State.getActiveServerID(this.state);
 		let client = this.clients.get(serverID);
 
-		let msg = { command: "PRIVMSG", params: [target, text] };
-		client.send(msg);
+		// Split into lines that fit the server's line length (soju doesn't
+		// split). CTCP messages such as /me ACTIONs are sent as-is.
+		let lines = [text];
+		if (!text.startsWith("\x01")) {
+			lines = splitMessage(text, irc.getMaxPrivmsgLen(client.isupport, client.nick, target));
+		}
 
-		if (!client.caps.enabled.has("echo-message")) {
-			msg.prefix = { name: client.nick };
-			this.handleChatMessage(serverID, target, msg);
+		for (let line of lines) {
+			let msg = { command: "PRIVMSG", params: [target, line] };
+			client.send(msg);
+
+			if (!client.caps.enabled.has("echo-message")) {
+				msg.prefix = { name: client.nick };
+				this.handleChatMessage(serverID, target, msg);
+			}
 		}
 	}
 
