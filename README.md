@@ -1,3 +1,5 @@
+<img src="icons/logo.svg" alt="" width="96" height="96">
+
 # [Cirrus]
 
 An IRCCloud-style IRC web client, built for [soju]. Cirrus is a fork of
