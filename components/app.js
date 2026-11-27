@@ -95,6 +95,8 @@ function applyDisplay(settings) {
 		"data-no-mode-symbols": settings.modeSymbols === false ? "" : null,
 		"data-no-nick-colors": settings.nickColors === false ? "" : null,
 		"data-no-mention-colors": settings.mentionColors === false ? "" : null,
+		"data-no-composer-nick": settings.composerNick === false ? "" : null,
+		"data-no-composer-modes": settings.composerModes === false ? "" : null,
 		// "Format messages" is the master switch over each formatting option.
 		"data-no-format-code": settings.formatMessages === false || settings.formatCode === false ? "" : null,
 		"data-no-format-quotes": settings.formatMessages === false || settings.formatQuotes === false ? "" : null,
@@ -2545,6 +2547,16 @@ export default class App extends Component {
 			privmsgMaxLen = irc.getMaxPrivmsgLen(client.isupport, client.nick, activeBuffer.name);
 		}
 
+		// Our membership prefix in the active channel (e.g. "@"), for the
+		// nick shown next to the composer.
+		let composerNickPrefix = "";
+		if (activeClient && activeBuffer && activeBuffer.type === BufferType.CHANNEL) {
+			let membership = activeBuffer.members.get(activeClient.nick);
+			if (membership) {
+				composerNickPrefix = membership[0];
+			}
+		}
+
 		let drawerBackdrop = null;
 		if (this.state.openPanels.bufferList || this.state.openPanels.memberList) {
 			drawerBackdrop = html`
@@ -2618,6 +2630,9 @@ export default class App extends Component {
 				autocomplete=${this.autocomplete}
 				commandOnly=${commandOnly}
 				maxLen=${privmsgMaxLen}
+				nick=${activeClient ? activeClient.nick : null}
+				nickPrefix=${composerNickPrefix}
+				userModes=${activeServer ? activeServer.userModes : ""}
 			/>
 			${dialog}
 			${error}

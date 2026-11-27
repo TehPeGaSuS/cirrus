@@ -18,6 +18,8 @@ export default class SettingsForm extends Component {
 		this.state.modeSymbols = props.settings.modeSymbols;
 		this.state.nickColors = props.settings.nickColors;
 		this.state.mentionColors = props.settings.mentionColors;
+		this.state.composerNick = props.settings.composerNick;
+		this.state.composerModes = props.settings.composerModes;
 		this.state.formatMessages = props.settings.formatMessages;
 		this.state.formatCode = props.settings.formatCode;
 		this.state.formatColors = props.settings.formatColors;
@@ -138,6 +140,17 @@ export default class SettingsForm extends Component {
 					<input type="checkbox" name="mentionColors" checked=${this.state.mentionColors !== false}/>
 					Colourise mentions of nicknames in messages
 				</label>
+				<br/><br/>
+				<label>
+					<input type="checkbox" name="composerNick" checked=${this.state.composerNick !== false}/>
+					Show my nick next to the message box
+				</label>
+				<div class="settings-suboptions">
+					<label>
+						<input type="checkbox" name="composerModes" checked=${this.state.composerModes !== false} disabled=${this.state.composerNick === false}/>
+						…with my user modes, e.g. (+iw)
+					</label>
+				</div>
 				<br/>
 				<label>
 					<input type="checkbox" name="modeSymbols" checked=${this.state.modeSymbols !== false}/>

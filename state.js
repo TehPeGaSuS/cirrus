@@ -243,6 +243,24 @@ let lastServerID = 0;
 let lastBufferID = 0;
 let lastMessageKey = 0;
 
+// Applies a user mode change like "+iw-x" to a mode letter string.
+function applyUserModes(current, change) {
+	let modes = new Set(current);
+	let add = true;
+	for (let ch of change) {
+		if (ch === "+") {
+			add = true;
+		} else if (ch === "-") {
+			add = false;
+		} else if (add) {
+			modes.add(ch);
+		} else {
+			modes.delete(ch);
+		}
+	}
+	return Array.from(modes).sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()) || a.localeCompare(b)).join("");
+}
+
 export const State = {
 	create() {
 		return {
@@ -258,6 +276,8 @@ export const State = {
 				// fontSize: unset means "old textSize setting, else 14"
 				modeSymbols: true,
 				nickColors: true,
+				composerNick: true,
+				composerModes: true,
 				mentionColors: true,
 				formatMessages: true,
 				formatCode: true,
@@ -359,6 +379,7 @@ export const State = {
 			membershipModes: null, // from ISUPPORT PREFIX
 			isBouncer: false,
 			bouncerNetID: null,
+			userModes: "", // our own user modes, e.g. "iwx"
 		});
 		return [id, { servers }];
 	},
@@ -673,11 +694,17 @@ export const State = {
 			channel = msg.params[0];
 			topic = msg.params[1];
 			return updateBuffer(channel, { topic });
+		case irc.RPL_UMODEIS:
+			return updateServer({ userModes: applyUserModes("", msg.params[1] || "") });
 		case "MODE":
 			target = msg.params[0];
 
 			if (!client.isChannel(target)) {
-				return; // TODO: handle user mode changes too
+				if (client.isMyNick(target)) {
+					let modes = msg.params.slice(1).join("");
+					return updateServer((server) => ({ userModes: applyUserModes(server.userModes || "", modes) }));
+				}
+				return;
 			}
 
 			let membershipModes = client.isupport.membershipModes();

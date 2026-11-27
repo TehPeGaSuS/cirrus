@@ -1546,7 +1546,7 @@ html[data-no-mention-colors] #buffer .mention {
 	align-self: center;
 	width: 34px;
 	height: 34px;
-	margin-left: 4px;
+	margin: 0 4px;
 	padding: 0;
 	border: 0;
 	border-radius: 6px;
@@ -1674,5 +1674,46 @@ html[data-no-mention-colors] #buffer .mention {
 	}
 	.formatter-swatch {
 		min-height: 36px;
+	}
+}
+
+/* Our nick (and user modes) in front of the input, WeeChat style. */
+#composer-nick {
+	flex: 0 1 auto;
+	align-self: center;
+	max-width: 35%;
+	margin-left: 6px;
+	padding: 6px 8px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--main-color);
+	font-family: inherit;
+	font-size: 0.9em;
+	font-weight: 600;
+}
+#composer-nick:hover {
+	background: var(--buffer-button-background-hover);
+}
+#composer-nick .composer-prefix {
+	color: var(--green);
+}
+#composer-nick .composer-modes {
+	font-weight: 400;
+	color: var(--gray);
+}
+html[data-no-composer-nick] #composer-nick,
+html[data-no-composer-modes] #composer-nick .composer-modes {
+	display: none;
+}
+@media (max-width: 640px) {
+	#composer-nick {
+		max-width: 30%;
+	}
+	#composer-nick .composer-modes {
+		display: none;
 	}
 }
