@@ -67,6 +67,22 @@ function _Timestamp({ date, url, showSeconds, clock24 }) {
 	`;
 }
 
+// " (user@host)" after a nick in join/part/quit lines, when known.
+function userHost(prefix) {
+	if (!prefix || !prefix.user || !prefix.host) {
+		return null;
+	}
+	return html` <span class="userhost">(${prefix.user}@${prefix.host})</span>`;
+}
+
+// " (reason)" for part/quit lines, with mIRC formatting and links.
+function eventReason(reason, onChannelClick) {
+	if (!reason) {
+		return null;
+	}
+	return html` <span class="event-reason">(${formatMessage(reason, onChannelClick)})</span>`;
+}
+
 function Timestamp(props) {
 	return html`
 		<${SettingsContext.Consumer}>
@@ -185,22 +201,24 @@ class LogLine extends Component {
 				lineClass += " highlight";
 			}
 			break;
+		// WeeChat style: "nick (user@host) has joined #chan", with the
+		// part/quit reason in parentheses.
 		case "JOIN":
-			prefix = "-->";
+			prefix = html`<span class="prefix-join">${"-->"}</span>`;
 			content = html`
-				${createNick(msg.prefix.name)} has joined
+				${createNick(msg.prefix.name)}${userHost(msg.prefix)} has joined ${msg.params[0]}
 			`;
 			break;
 		case "PART":
-			prefix = "<--";
+			prefix = html`<span class="prefix-leave">${"<--"}</span>`;
 			content = html`
-				${createNick(msg.prefix.name)} has left
+				${createNick(msg.prefix.name)}${userHost(msg.prefix)} has left ${msg.params[0]}${eventReason(msg.params[1], onChannelClick)}
 			`;
 			break;
 		case "QUIT":
-			prefix = "<--";
+			prefix = html`<span class="prefix-leave">${"<--"}</span>`;
 			content = html`
-				${createNick(msg.prefix.name)} has quit
+				${createNick(msg.prefix.name)}${userHost(msg.prefix)} has quit${eventReason(msg.params[0], onChannelClick)}
 			`;
 			break;
 		case "NICK":

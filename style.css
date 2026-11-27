@@ -1806,3 +1806,15 @@ html:not([data-density="extended"]) #buffer .timestamp-range-end {
 	color: var(--gray);
 	background: none;
 }
+
+/* WeeChat-style join/part/quit details. */
+#buffer .userhost, #buffer .event-reason {
+	color: var(--gray);
+	opacity: 0.85;
+}
+#buffer .prefix-join {
+	color: var(--green);
+}
+#buffer .prefix-leave {
+	color: var(--red);
+}
