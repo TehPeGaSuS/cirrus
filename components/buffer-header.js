@@ -104,6 +104,22 @@ export default function BufferHeader(props) {
 	`;
 
 	let description = null, actions = [];
+	// Per-buffer notifications: mentions (default), all messages or mute.
+	let notifySelect = html`
+		<select
+			key="notify"
+			class="notify-select"
+			title="Notifications for this conversation"
+			aria-label="Notifications for this conversation"
+			value=${props.notifyLevel || "mentions"}
+			onChange=${(event) => props.onNotifyLevelChange(event.target.value)}
+		>
+			<option value="mentions">Notify: mentions</option>
+			<option value="all">Notify: all messages</option>
+			<option value="mute">Mute</option>
+		</select>
+	`;
+
 	switch (props.buffer.type) {
 	case BufferType.SERVER:
 		switch (props.server.status) {
@@ -220,6 +236,7 @@ export default function BufferHeader(props) {
 				>Close</button>
 			`);
 		}
+		actions.push(notifySelect);
 		actions.push(settingsButton);
 		break;
 	case BufferType.NICK:
@@ -283,6 +300,7 @@ export default function BufferHeader(props) {
 				onClick=${props.onClose}
 			>Close</button>
 		`);
+		actions.push(notifySelect);
 		actions.push(settingsButton);
 		break;
 	}

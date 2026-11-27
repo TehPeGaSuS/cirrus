@@ -29,6 +29,9 @@ export const autoconnect = new Item("autoconnect");
 export const naggedProtocolHandler = new Item("naggedProtocolHandler");
 export const settings = new Item("settings");
 export const collapsedNetworks = new Item("collapsedNetworks");
+// Per-buffer notification level ("all" or "mute"; absent = mentions), keyed
+// by notifyKey() in components/app.js.
+export const notifyLevels = new Item("notifyLevels");
 
 export class Buffer {
 	raw = new Item("buffers");

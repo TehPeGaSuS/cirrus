@@ -1882,3 +1882,27 @@ html:not([data-density="extended"]) #buffer .timestamp-range-end {
 .composer-prompt ~ .composer-preview {
 	display: none;
 }
+
+/* Per-buffer notification select in the header, and muted buffers. */
+#buffer-header .notify-select {
+	align-self: center;
+	max-width: 11em;
+	padding: 5px 6px;
+	border-radius: 6px;
+	border: 1px solid var(--sidebar-background);
+	color: var(--main-color);
+	background: var(--main-background);
+	font: inherit;
+	font-size: 0.85em;
+}
+#buffer-list li.muted:not(.active) a {
+	opacity: 0.45;
+}
+#buffer-list li.muted:not(.unread-highlight) .unread-badge {
+	display: none;
+}
+@media (max-width: 640px) {
+	#buffer-header .notify-select {
+		max-width: 7em;
+	}
+}

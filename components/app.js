@@ -337,6 +337,7 @@ export default class App extends Component {
 			this.state.settings.theme = "auto";
 		}
 		this.state.collapsedNetworks = new Set(store.collapsedNetworks.load() || []);
+		this.state.notifyLevels = store.notifyLevels.load() || {};
 		applyTheme(this.state.settings.theme);
 		applyDisplay(this.state.settings);
 
@@ -809,6 +810,31 @@ export default class App extends Component {
 		window.location = this.computeWindowHash();
 	}
 
+	// Per-buffer notification level: "mentions" (default), "all" or "mute".
+	// Keyed by network (bouncer network ID, else server name) and buffer
+	// name, so it survives reloads and reconnects.
+	notifyKey(serverID, bufName) {
+		let server = this.state.servers.get(serverID);
+		let net = (server && (server.bouncerNetID || server.name)) || String(serverID);
+		return net + "/" + bufName.toLowerCase();
+	}
+
+	getNotifyLevel(serverID, bufName) {
+		return this.state.notifyLevels[this.notifyKey(serverID, bufName)] || "mentions";
+	}
+
+	setNotifyLevel(serverID, bufName, level) {
+		let notifyLevels = { ...this.state.notifyLevels };
+		let key = this.notifyKey(serverID, bufName);
+		if (level === "mentions") {
+			delete notifyLevels[key];
+		} else {
+			notifyLevels[key] = level;
+		}
+		store.notifyLevels.put(notifyLevels);
+		this.setState({ notifyLevels });
+	}
+
 	// Extra highlight words from Settings (comma or space separated),
 	// matched like our nick: whole words, case-insensitive.
 	isHighlightWord(client, msg) {
@@ -869,7 +895,16 @@ export default class App extends Component {
 				msgUnread = Unread.MESSAGE;
 			}
 
-			if (msgUnread === Unread.HIGHLIGHT && !isDelivered && !irc.parseCTCP(msg)) {
+			let notifyLevel = this.getNotifyLevel(serverID, bufName);
+			let notify = msgUnread === Unread.HIGHLIGHT
+				|| (notifyLevel === "all" && msgUnread === Unread.MESSAGE);
+			if (notifyLevel === "mute") {
+				notify = false;
+			}
+			if (!kind) {
+				kind = "message";
+			}
+			if (notify && !isDelivered && !irc.parseCTCP(msg)) {
 				let title = "New " + kind + " from " + msg.prefix.name;
 				if (client.isChannel(bufName)) {
 					title += " in " + bufName;
@@ -2398,6 +2433,8 @@ export default class App extends Component {
 						onAddNetwork=${this.handleAddNetworkClick}
 						onManageNetwork=${() => this.handleManageNetworkClick(activeBuffer.server)}
 						onOpenSettings=${this.handleOpenSettingsClick}
+						notifyLevel=${this.getNotifyLevel(activeBuffer.server, activeBuffer.name)}
+						onNotifyLevelChange=${(level) => this.setNotifyLevel(activeBuffer.server, activeBuffer.name, level)}
 					/>
 				</section>
 			`;
@@ -2618,6 +2655,7 @@ export default class App extends Component {
 					onBufferClick=${this.handleBufferListClick}
 					onBufferClose=${this.handleBufferListClose}
 					onToggleNetworkCollapse=${this.handleToggleNetworkCollapse}
+					isMuted=${(buf) => this.getNotifyLevel(buf.server, buf.name) === "mute"}
 					showAddNetwork=${this.hasBouncerServer()}
 					onAddNetwork=${this.handleAddNetworkClick}
 				/>
