@@ -1495,6 +1495,23 @@ html[data-no-format-quotes] #buffer .fmt-quote {
 #buffer .irc-underline.irc-strike { text-decoration: underline line-through; }
 #buffer .irc-mono { font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; }
 #buffer .irc-fg { color: var(--irc-fg, currentColor); }
+
+/* Readability: senders pick colours for their own background. Clamp the
+ * lightness (keeping hue and chroma) when there is no explicit background
+ * from the sender: dark colours get lighter on dark themes, light colours
+ * get darker on light themes. Browsers without relative colour syntax keep
+ * the colour above as-is. */
+html:not([data-no-format-colors]) #buffer .irc-fg:not(.irc-bg) {
+	color: oklch(from var(--irc-fg, currentColor) min(l, 0.6) c h);
+}
+html:is([data-theme="dark"], [data-palette]):not([data-no-format-colors]) #buffer .irc-fg:not(.irc-bg) {
+	color: oklch(from var(--irc-fg, currentColor) max(l, 0.7) c h);
+}
+@media (prefers-color-scheme: dark) {
+	html:not([data-theme], [data-no-format-colors]) #buffer .irc-fg:not(.irc-bg) {
+		color: oklch(from var(--irc-fg, currentColor) max(l, 0.7) c h);
+	}
+}
 #buffer .irc-bg { background-color: var(--irc-bg, transparent); }
 html[data-no-format-colors] #buffer :is(.irc-bold, .irc-italic, .irc-underline, .irc-strike, .irc-mono, .irc-fg, .irc-bg) {
 	font: inherit;
