@@ -1,4 +1,6 @@
 import { html, Component, createRef } from "../lib/index.js";
+import Formatter, { FORMAT, FORMAT_CODES_RE } from "./formatter.js";
+import formatMessage from "../lib/format.js";
 
 const uploadIcon = html`
 	<svg width="1em" height="1em" viewBox="0 0 24 24"
@@ -38,7 +40,10 @@ export default class Composer extends Component {
 		text: "",
 		uploading: false,
 		dragging: false,
+		formatterOpen: false,
 	};
+	// Caret position to restore after a formatting insert re-renders.
+	pendingCaret = null;
 	textInput = createRef();
 	fileInput = createRef();
 	lastAutocomplete = null;
@@ -164,8 +169,68 @@ export default class Composer extends Component {
 		});
 	}
 
+	// Inserts formatting codes: wraps the selection, or starts formatting at
+	// the caret when nothing is selected.
+	insertFormat(open, close) {
+		let input = this.textInput.current;
+		if (!input) {
+			return;
+		}
+		let text = this.state.text;
+		let start = input.selectionStart ?? text.length;
+		let end = input.selectionEnd ?? start;
+		let next, caret;
+		if (start !== end) {
+			next = text.slice(0, start) + open + text.slice(start, end) + close + text.slice(end);
+			caret = end + open.length + close.length;
+		} else {
+			next = text.slice(0, start) + open + text.slice(start);
+			caret = start + open.length;
+		}
+		this.pendingCaret = caret;
+		this.setState({ text: next });
+		input.focus();
+	}
+
+	applyFormat(name) {
+		let code = FORMAT[name];
+		this.insertFormat(code, name === "reset" ? "" : code);
+	}
+
+	applyColor(index, target) {
+		let nn = String(index).padStart(2, "0");
+		// A background needs a foreground: 99 is "default colour".
+		let open = FORMAT.color + (target === "bg" ? "99," + nn : nn);
+		this.insertFormat(open, FORMAT.color);
+	}
+
+	componentDidUpdate() {
+		if (this.pendingCaret !== null && this.textInput.current) {
+			this.textInput.current.setSelectionRange(this.pendingCaret, this.pendingCaret);
+			this.pendingCaret = null;
+		}
+	}
+
 	handleInputKeyDown(event) {
 		let input = event.target;
+
+		if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
+			let name = { b: "bold", i: "italic", u: "underline", o: "reset" }[event.key.toLowerCase()];
+			if (name) {
+				event.preventDefault();
+				this.applyFormat(name);
+				return;
+			}
+			if (event.key.toLowerCase() === "k") {
+				event.preventDefault();
+				this.setState({ formatterOpen: true });
+				return;
+			}
+		}
+		if (event.key === "Escape" && this.state.formatterOpen) {
+			this.setState({ formatterOpen: false });
+			return;
+		}
 
 		if (event.key === "ArrowUp" || event.key === "ArrowDown") {
 			this.handleHistoryKeyDown(event);
@@ -552,6 +617,39 @@ export default class Composer extends Component {
 			`;
 		}
 
+		let formatButton = html`
+			<button
+				type="button"
+				id="composer-format"
+				class=${this.state.formatterOpen ? "active" : ""}
+				title="Formatting (Ctrl+K for colours)"
+				aria-label="Formatting"
+				aria-expanded=${this.state.formatterOpen}
+				onMouseDown=${(event) => event.preventDefault()}
+				onClick=${() => this.setState((s) => ({ formatterOpen: !s.formatterOpen }))}
+			><span aria-hidden="true">A</span></button>
+		`;
+
+		let formatter = null;
+		if (this.state.formatterOpen) {
+			formatter = html`
+				<${Formatter}
+					onFormat=${(name) => this.applyFormat(name)}
+					onColor=${(index, target) => this.applyColor(index, target)}
+				/>
+			`;
+		}
+
+		// Control codes are invisible in the input: preview them.
+		let preview = null;
+		if (FORMAT_CODES_RE.test(this.state.text)) {
+			preview = html`
+				<div class="composer-preview" aria-hidden="true">
+					${formatMessage(this.state.text, () => {})}
+				</div>
+			`;
+		}
+
 		return html`
 			<form
 				id="composer"
@@ -563,6 +661,9 @@ export default class Composer extends Component {
 				onDragOver=${this.handleDragOver}
 				onDrop=${this.handleDrop}
 			>
+				${formatter}
+				${preview}
+				${formatButton}
 				<input
 					type="text"
 					name="text"

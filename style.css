@@ -1485,31 +1485,31 @@ html[data-no-format-quotes] #buffer .fmt-quote {
 
 /* mIRC formatting (lib/ansi.js parse, lib/format.js). Colours come in as
  * --irc-fg/--irc-bg on the span; data-no-format-colors neutralises it all. */
-#buffer .irc-bold { font-weight: bold; }
-#buffer .irc-italic { font-style: italic; }
-#buffer .irc-underline { text-decoration: underline; }
-#buffer .irc-strike { text-decoration: line-through; }
-#buffer .irc-underline.irc-strike { text-decoration: underline line-through; }
-#buffer .irc-mono { font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; }
-#buffer .irc-fg { color: var(--irc-fg, currentColor); }
+:is(#buffer, .composer-preview) .irc-bold { font-weight: bold; }
+:is(#buffer, .composer-preview) .irc-italic { font-style: italic; }
+:is(#buffer, .composer-preview) .irc-underline { text-decoration: underline; }
+:is(#buffer, .composer-preview) .irc-strike { text-decoration: line-through; }
+:is(#buffer, .composer-preview) .irc-underline.irc-strike { text-decoration: underline line-through; }
+:is(#buffer, .composer-preview) .irc-mono { font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; }
+:is(#buffer, .composer-preview) .irc-fg { color: var(--irc-fg, currentColor); }
 
 /* Readability: senders pick colours for their own background. Clamp the
  * lightness (keeping hue and chroma) when there is no explicit background
  * from the sender: dark colours get lighter on dark themes, light colours
  * get darker on light themes. Browsers without relative colour syntax keep
  * the colour above as-is. */
-html:not([data-no-format-colors]) #buffer .irc-fg:not(.irc-bg) {
+html:not([data-no-format-colors]) :is(#buffer, .composer-preview) .irc-fg:not(.irc-bg) {
 	color: oklch(from var(--irc-fg, currentColor) min(l, 0.6) c h);
 }
-html:is([data-theme="dark"], [data-palette]):not([data-no-format-colors]) #buffer .irc-fg:not(.irc-bg) {
+html:is([data-theme="dark"], [data-palette]):not([data-no-format-colors]) :is(#buffer, .composer-preview) .irc-fg:not(.irc-bg) {
 	color: oklch(from var(--irc-fg, currentColor) max(l, 0.7) c h);
 }
 @media (prefers-color-scheme: dark) {
-	html:not([data-theme], [data-no-format-colors]) #buffer .irc-fg:not(.irc-bg) {
+	html:not([data-theme], [data-no-format-colors]) :is(#buffer, .composer-preview) .irc-fg:not(.irc-bg) {
 		color: oklch(from var(--irc-fg, currentColor) max(l, 0.7) c h);
 	}
 }
-#buffer .irc-bg { background-color: var(--irc-bg, transparent); }
+:is(#buffer, .composer-preview) .irc-bg { background-color: var(--irc-bg, transparent); }
 html[data-no-format-colors] #buffer :is(.irc-bold, .irc-italic, .irc-underline, .irc-strike, .irc-mono, .irc-fg, .irc-bg) {
 	font: inherit;
 	text-decoration: none;
@@ -1538,4 +1538,141 @@ html[data-no-mention-colors] #buffer .mention {
 .font-size-setting output {
 	min-width: 3.5em;
 	font-variant-numeric: tabular-nums;
+}
+
+/* Composer formatting button, panel (components/formatter.js) and preview. */
+#composer-format {
+	flex: 0 0 auto;
+	align-self: center;
+	width: 34px;
+	height: 34px;
+	margin-left: 4px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--main-color);
+	font: 700 16px/1 system-ui, sans-serif;
+	text-decoration: underline;
+	text-decoration-color: #e0453a;
+	text-decoration-thickness: 3px;
+	text-underline-offset: 3px;
+}
+#composer-format:hover, #composer-format.active {
+	background: var(--buffer-button-background-hover);
+}
+.formatter, .composer-preview {
+	position: absolute;
+	left: 8px;
+	right: 8px;
+	bottom: calc(100% + 6px);
+	z-index: 30;
+	box-sizing: border-box;
+	color: var(--main-color);
+	background: var(--main-background);
+	border: 1px solid var(--sidebar-background);
+	border-radius: 10px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+.composer-preview {
+	padding: 6px 12px;
+	font-size: 0.9em;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+}
+.formatter + .composer-preview {
+	display: none;
+}
+.formatter {
+	padding: 10px;
+	max-width: 420px;
+}
+.formatter-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 10px;
+}
+.formatter-style {
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border: 1px solid var(--sidebar-background);
+	border-radius: 6px;
+	background: transparent;
+	color: var(--main-color);
+	font: 16px/1 system-ui, sans-serif;
+}
+.formatter-style:hover {
+	background: var(--buffer-button-background-hover);
+}
+.formatter-style.b { font-weight: 700; }
+.formatter-style.i { font-style: italic; font-family: Georgia, serif; }
+.formatter-style.u { text-decoration: underline; }
+.formatter-style.s { text-decoration: line-through; }
+.formatter-tabs {
+	display: flex;
+	margin-left: auto;
+	border: 1px solid var(--sidebar-background);
+	border-radius: 6px;
+	overflow: hidden;
+}
+.formatter-tabs button {
+	border: 0;
+	border-radius: 0;
+	padding: 6px 10px;
+	background: transparent;
+	color: var(--main-color);
+}
+.formatter-tabs button[aria-selected="true"] {
+	background: var(--button-background);
+	color: var(--button-color);
+}
+.formatter-swatches {
+	display: grid;
+	grid-template-columns: repeat(8, minmax(0, 1fr));
+	gap: 6px;
+}
+.formatter-swatches.extended {
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	gap: 4px;
+	margin-top: 8px;
+}
+.formatter-swatch {
+	aspect-ratio: 1;
+	min-height: 26px;
+	padding: 0;
+	border: 1px solid rgba(127, 127, 127, 0.5);
+	border-radius: 6px;
+}
+.formatter-swatches.extended .formatter-swatch {
+	min-height: 20px;
+	border-radius: 4px;
+}
+.formatter-swatch:hover {
+	outline: 2px solid var(--main-color);
+	outline-offset: 1px;
+}
+.formatter-more {
+	margin-top: 8px;
+	padding: 4px 0;
+	border: 0;
+	background: transparent;
+	color: var(--gray);
+	text-decoration: underline;
+	font-size: 0.85em;
+}
+.formatter-more:hover {
+	background: transparent;
+	color: var(--main-color);
+}
+@media (pointer: coarse) {
+	#composer-format, .formatter-style {
+		width: 44px;
+		height: 44px;
+	}
+	.formatter-swatch {
+		min-height: 36px;
+	}
 }
