@@ -1944,13 +1944,25 @@ html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline > 
 	grid-row: 1;
 }
 @media (max-width: 640px) {
+	/* white-space: normal on the line so the space between the floated
+	 * time and the nick collapses at the line start; the message keeps
+	 * pre-wrap. */
 	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline:has(> .prefix) {
 		display: block;
+		white-space: normal;
 	}
+	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline > .body {
+		white-space: pre-wrap;
+	}
+	/* The floated time must not be taller than the first line, or it
+	 * shortens the second line too: no padding, and a negative bottom
+	 * margin so its box ends inside line one. */
 	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline > .timestamp {
 		float: right;
 		margin-left: 0.75em;
-		line-height: 1.75;
+		margin-bottom: -0.5em;
+		padding-top: 0;
+		line-height: inherit;
 	}
 	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline > .prefix {
 		display: inline;
