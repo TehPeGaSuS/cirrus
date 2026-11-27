@@ -1848,3 +1848,37 @@ html:not([data-density="extended"]) #buffer .timestamp-range-end {
 #buffer .preview-audio {
 	width: min(320px, 100%);
 }
+
+/* "Send as N messages / upload as a file?" prompt above the composer. */
+.composer-prompt {
+	position: absolute;
+	left: 8px;
+	right: 8px;
+	bottom: calc(100% + 6px);
+	z-index: 32;
+	padding: 12px;
+	color: var(--main-color);
+	background: var(--main-background);
+	border: 1px solid var(--sidebar-background);
+	border-radius: 10px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+.composer-prompt-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 10px;
+}
+.composer-prompt-actions button {
+	min-height: 36px;
+	padding: 0 12px;
+	border-radius: 8px;
+}
+.composer-prompt-actions button.secondary {
+	color: var(--main-color);
+	background: transparent;
+	border: 1px solid var(--sidebar-background);
+}
+.composer-prompt ~ .composer-preview {
+	display: none;
+}

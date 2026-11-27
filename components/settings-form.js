@@ -25,6 +25,7 @@ export default class SettingsForm extends Component {
 		this.state.previewUploads = props.settings.previewUploads;
 		this.state.previewThirdParty = props.settings.previewThirdParty;
 		this.state.suggestAsYouType = props.settings.suggestAsYouType;
+		this.state.confirmLongMessages = props.settings.confirmLongMessages;
 		this.state.suggestAt = props.settings.suggestAt;
 		this.state.nickIgnoreChars = props.settings.nickIgnoreChars ?? DEFAULT_IGNORE_CHARS;
 		this.state.highlightWords = props.settings.highlightWords || "";
@@ -194,6 +195,12 @@ export default class SettingsForm extends Component {
 					<div class="settings-hint">Loading media from other sites reveals your IP address to them.</div>
 				</div>
 				<br/><br/>
+				<label>
+					<input type="checkbox" name="confirmLongMessages" checked=${this.state.confirmLongMessages !== false}/>
+					Ask before sending messages longer than 3 IRC lines
+				</label>
+				<div class="settings-hint">Offers to upload them as a text file instead, when the bouncer supports uploads.</div>
+				<br/>
 				<div>Suggest nicknames:</div>
 				<div class="settings-suboptions">
 					<label>

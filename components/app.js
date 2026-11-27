@@ -2666,6 +2666,7 @@ export default class App extends Component {
 				matchNicks=${(prefix) => this.matchMemberNicks(prefix)}
 				suggestAsYouType=${this.state.settings.suggestAsYouType !== false}
 				suggestAt=${this.state.settings.suggestAt !== false}
+				confirmLongMessages=${this.state.settings.confirmLongMessages !== false}
 				nickPrefix=${composerNickPrefix}
 				userModes=${activeServer ? activeServer.userModes : ""}
 			/>

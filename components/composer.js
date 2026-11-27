@@ -36,6 +36,9 @@ function encodeContentDisposition(filename) {
 	}
 }
 
+// Messages that would go out as more than this many IRC lines ask first.
+const LONG_MESSAGE_LINES = 3;
+
 export default class Composer extends Component {
 	state = {
 		text: "",
@@ -46,6 +49,8 @@ export default class Composer extends Component {
 		suggest: null,
 		// Input history popup (long press on the empty input).
 		historyOpen: false,
+		// "Send as N messages / upload as a file?" prompt: { count } or null.
+		longPrompt: null,
 	};
 	longPressTimer = null;
 	longPressStart = null;
@@ -88,6 +93,9 @@ export default class Composer extends Component {
 		this.setState({ [event.target.name]: event.target.value });
 		if (event.target.name === "text") {
 			this.updateSuggestions(event.target);
+			if (this.state.longPrompt) {
+				this.setState({ longPrompt: null });
+			}
 		}
 
 		if (event.target.name === "text" && this.props.buffer) {
@@ -120,11 +128,47 @@ export default class Composer extends Component {
 	handleSubmit(event) {
 		event.preventDefault();
 		let text = this.state.text;
+
+		// Long text (a paste, several lines): ask before flooding the
+		// channel with many lines, IRCCloud style.
+		if (this.props.confirmLongMessages && !text.startsWith("/") && this.props.maxLen) {
+			let count = splitMessage(text, this.props.maxLen).length;
+			if (count > LONG_MESSAGE_LINES) {
+				this.setState({ longPrompt: { count }, formatterOpen: false, suggest: null });
+				return;
+			}
+		}
+
+		this.sendText(text);
+	}
+
+	sendText(text) {
 		this.props.onSubmit(text);
 		if (this.props.buffer && text.trim()) {
 			this.pushHistory(this.props.buffer.id, text);
 		}
-		this.setState({ text: "", formatterOpen: false, suggest: null, historyOpen: false });
+		this.setState({ text: "", formatterOpen: false, suggest: null, historyOpen: false, longPrompt: null });
+	}
+
+	// Uploads the text as a .txt file to the bouncer and sends the link.
+	async uploadTextAndSend() {
+		let text = this.state.text;
+		this.setState({ longPrompt: null, uploading: true });
+		let file = new File([text], "message.txt", { type: "text/plain;charset=utf-8" });
+		let url;
+		try {
+			url = await this.uploadFile(file, new AbortController().signal);
+		} catch (err) {
+			this.props.onError(new Error("Failed to upload the message", { cause: err }));
+			return;
+		} finally {
+			this.setState({ uploading: false });
+		}
+		if (this.props.buffer) {
+			this.pushHistory(this.props.buffer.id, text);
+		}
+		this.props.onSubmit(url.toString());
+		this.setState({ text: "" });
 	}
 
 	// Cycle through this buffer's input history on Up/Down. While
@@ -350,6 +394,11 @@ export default class Composer extends Component {
 				this.setState({ suggest: null });
 				return;
 			}
+		}
+
+		if (event.key === "Escape" && this.state.longPrompt) {
+			this.setState({ longPrompt: null });
+			return;
 		}
 
 		if (event.key === "Escape" && this.state.historyOpen) {
@@ -868,6 +917,30 @@ export default class Composer extends Component {
 			`;
 		}
 
+		let longPrompt = null;
+		if (this.state.longPrompt) {
+			let { count } = this.state.longPrompt;
+			let uploadButton = null;
+			if (this.canUploadFiles()) {
+				uploadButton = html`
+					<button type="button" onClick=${() => this.uploadTextAndSend()}>Upload as a text file</button>
+				`;
+			}
+			longPrompt = html`
+				<div class="composer-prompt" role="alertdialog" aria-label="Long message">
+					<div class="composer-prompt-text">This message will be sent as <strong>${count}</strong> separate IRC lines.</div>
+					<div class="composer-prompt-actions">
+						<button type="button" onClick=${() => this.sendText(this.state.text)}>Send as ${count} messages</button>
+						${uploadButton}
+						<button type="button" class="secondary" onClick=${() => {
+							this.setState({ longPrompt: null });
+							this.textInput.current?.focus();
+						}}>Keep editing</button>
+					</div>
+				</div>
+			`;
+		}
+
 		// Control codes are invisible in the input: preview them.
 		let preview = null;
 		if (FORMAT_CODES_RE.test(this.state.text)) {
@@ -892,6 +965,7 @@ export default class Composer extends Component {
 				${formatter}
 				${suggestions}
 				${historyPopup}
+				${longPrompt}
 				${preview}
 				${nickLabel}
 				<textarea

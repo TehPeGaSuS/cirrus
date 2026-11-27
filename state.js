@@ -279,6 +279,7 @@ export const State = {
 				composerNick: true,
 				unreadCounts: true,
 				suggestAsYouType: true,
+				confirmLongMessages: true,
 				previews: true,
 				previewUploads: true,
 				previewThirdParty: false,
