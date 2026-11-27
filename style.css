@@ -1786,3 +1786,23 @@ html[data-no-unread-counts] #buffer-list li:not(.unread-highlight) .unread-badge
 html:not([data-density="extended"]) #buffer .timestamp-range-end {
 	display: none;
 }
+
+/* Input history popup (long press on the empty input on touch screens). */
+.composer-history {
+	right: 8px;
+	max-height: 50vh;
+	overflow-y: auto;
+}
+.composer-history li {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.composer-history li.empty {
+	color: var(--gray);
+	cursor: default;
+}
+.composer-history li.empty:hover {
+	color: var(--gray);
+	background: none;
+}

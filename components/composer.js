@@ -44,7 +44,11 @@ export default class Composer extends Component {
 		formatterOpen: false,
 		// Nick suggestions: { items, index, start, end } or null.
 		suggest: null,
+		// Input history popup (long press on the empty input).
+		historyOpen: false,
 	};
+	longPressTimer = null;
+	longPressStart = null;
 	// Caret position to restore after a formatting insert re-renders.
 	pendingCaret = null;
 	textInput = createRef();
@@ -120,7 +124,7 @@ export default class Composer extends Component {
 		if (this.props.buffer && text.trim()) {
 			this.pushHistory(this.props.buffer.id, text);
 		}
-		this.setState({ text: "", formatterOpen: false, suggest: null });
+		this.setState({ text: "", formatterOpen: false, suggest: null, historyOpen: false });
 	}
 
 	// Cycle through this buffer's input history on Up/Down. While
@@ -202,6 +206,45 @@ export default class Composer extends Component {
 			items = [];
 		}
 		this.setState({ suggest: items.length > 0 ? { items, index: 0, start, end: caret } : null });
+	}
+
+	// Long press (touch) on the empty input opens this buffer's input
+	// history. With text in the input, the browser's own long press
+	// (select/paste) is left alone.
+	handleInputPointerDown(event) {
+		if (event.pointerType === "mouse" || this.state.text || !this.props.buffer) {
+			return;
+		}
+		this.longPressStart = { x: event.clientX, y: event.clientY };
+		clearTimeout(this.longPressTimer);
+		this.longPressTimer = setTimeout(() => {
+			this.longPressTimer = null;
+			if (!this.state.text) {
+				this.setState({ historyOpen: true, suggest: null, formatterOpen: false });
+			}
+		}, 500);
+	}
+
+	handleInputPointerMove(event) {
+		if (!this.longPressTimer || !this.longPressStart) {
+			return;
+		}
+		let dx = event.clientX - this.longPressStart.x;
+		let dy = event.clientY - this.longPressStart.y;
+		if (dx * dx + dy * dy > 100) {
+			this.cancelLongPress();
+		}
+	}
+
+	cancelLongPress() {
+		clearTimeout(this.longPressTimer);
+		this.longPressTimer = null;
+	}
+
+	pickHistory(text) {
+		this.pendingCaret = text.length;
+		this.setState({ text, historyOpen: false });
+		this.textInput.current?.focus();
 	}
 
 	acceptSuggestion(nick) {
@@ -307,6 +350,11 @@ export default class Composer extends Component {
 				this.setState({ suggest: null });
 				return;
 			}
+		}
+
+		if (event.key === "Escape" && this.state.historyOpen) {
+			this.setState({ historyOpen: false });
+			return;
 		}
 
 		if (event.key === "Escape" && this.state.formatterOpen) {
@@ -655,6 +703,10 @@ export default class Composer extends Component {
 		if (this.state.suggest && !event.target.closest(".composer-suggest")) {
 			this.setState({ suggest: null });
 		}
+		// The click that ends the long press lands on the input: keep open.
+		if (this.state.historyOpen && !event.target.closest(".composer-history, #composer textarea")) {
+			this.setState({ historyOpen: false });
+		}
 	}
 
 	componentDidMount() {
@@ -798,6 +850,24 @@ export default class Composer extends Component {
 			`;
 		}
 
+		let historyPopup = null;
+		if (this.state.historyOpen) {
+			let entries = (this.props.buffer && this.history.get(this.props.buffer.id)) || [];
+			entries = entries.slice(-10).reverse();
+			historyPopup = html`
+				<ul class="composer-suggest composer-history" role="listbox" aria-label="Sent messages">
+					${entries.length === 0 ? html`<li class="empty">Nothing sent here yet</li>` : null}
+					${entries.map((text) => html`
+						<li
+							role="option"
+							onMouseDown=${(event) => event.preventDefault()}
+							onClick=${() => this.pickHistory(text)}
+						>${text}</li>
+					`)}
+				</ul>
+			`;
+		}
+
 		// Control codes are invisible in the input: preview them.
 		let preview = null;
 		if (FORMAT_CODES_RE.test(this.state.text)) {
@@ -821,11 +891,21 @@ export default class Composer extends Component {
 			>
 				${formatter}
 				${suggestions}
+				${historyPopup}
 				${preview}
 				${nickLabel}
 				<textarea
 					name="text"
 					rows="1"
+					onPointerDown=${(event) => this.handleInputPointerDown(event)}
+					onPointerMove=${(event) => this.handleInputPointerMove(event)}
+					onPointerUp=${() => this.cancelLongPress()}
+					onPointerCancel=${() => this.cancelLongPress()}
+					onContextMenu=${(event) => {
+						if (this.state.historyOpen) {
+							event.preventDefault();
+						}
+					}}
 					ref=${this.textInput}
 					value=${this.state.text}
 					autocomplete="off"
