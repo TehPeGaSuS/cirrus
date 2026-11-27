@@ -3,6 +3,13 @@
 An IRCCloud-style IRC web client, built for [soju]. Cirrus is a fork of
 [upstream gamja].
 
+> [!IMPORTANT]
+> **Cirrus is developed with AI assistance** (Claude). Every change is reviewed and tested by a human on real networks and soju instances before it is released, but if that is a deal-breaker for you, gamja itself is the better choice.
+>
+> **Cirrus is not affiliated with or endorsed by the gamja or soju developers, nor by IRCCloud.** Please do not ask for Cirrus support in their channels or issue trackers. Report Cirrus problems here.
+>
+> A special thanks to [@ryanwohara](https://github.com/ryanwohara) for the tool(s) that made this possible!
+
 ## Usage
 
 Requires an IRC WebSocket server.
