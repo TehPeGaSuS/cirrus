@@ -93,6 +93,7 @@ function applyDisplay(settings) {
 	let root = document.documentElement;
 	let attrs = {
 		"data-density": settings.density === "extended" ? "extended" : null,
+		"data-timestamps": settings.timestamps === "left" ? null : "right",
 		"data-proportional": settings.monospace === false ? "" : null,
 		"data-no-mode-symbols": settings.modeSymbols === false ? "" : null,
 		"data-no-nick-colors": settings.nickColors === false ? "" : null,

@@ -124,7 +124,8 @@ html, body {
 body {
 	display: grid;
 	grid-template-rows: auto 1fr max-content;
-	grid-template-columns: max-content 1fr max-content;
+	/* minmax(0, 1fr): a wide header or message must never widen the page. */
+	grid-template-columns: max-content minmax(0, 1fr) max-content;
 	font-family: monospace;
 }
 
@@ -1919,4 +1920,72 @@ html:not([data-density="extended"]) #buffer .timestamp-range-end {
 	color: var(--gray);
 	background: var(--main-background);
 	pointer-events: none;
+}
+
+/* Compact layout with timestamps on the right (IRCCloud style, default).
+ * On wide screens: nick | message | time, wrapped lines stay under the
+ * message. On phones the first line is "nick | message ... time" and
+ * wrapped lines use the full width, starting under the nick. */
+html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline:has(> .prefix) {
+	grid-template-columns: var(--prefix-width, 12ch) minmax(0, 1fr) max-content;
+}
+html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline > .timestamp {
+	grid-column: 3;
+	grid-row: 1;
+	font-size: 0.85em;
+	padding-top: 0.1em;
+}
+html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline > .prefix {
+	grid-column: 1;
+	grid-row: 1;
+}
+html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline > .body {
+	grid-column: 2;
+	grid-row: 1;
+}
+@media (max-width: 640px) {
+	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline:has(> .prefix) {
+		display: block;
+	}
+	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline > .timestamp {
+		float: right;
+		margin-left: 0.75em;
+		line-height: 1.75;
+	}
+	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline > .prefix {
+		display: inline;
+		padding-right: 0.4em;
+		margin-right: 0.4em;
+		border-right: 1px solid var(--sidebar-background);
+	}
+	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline > .body {
+		display: inline;
+		padding-left: 0;
+		border-left: 0;
+	}
+}
+
+/* Phones: keep the header controls compact so the title keeps room. */
+@media (max-width: 640px) {
+	#buffer-header {
+		min-width: 0;
+	}
+	#buffer-header .title {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	#buffer-header .actions {
+		gap: 4px;
+	}
+	#buffer-header .actions button {
+		padding: 4px 7px;
+		font-size: 0.8rem;
+	}
+	#buffer-header .notify-select {
+		max-width: 5.5em;
+		padding: 4px 2px;
+		font-size: 0.8rem;
+	}
 }

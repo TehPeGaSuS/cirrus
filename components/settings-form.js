@@ -13,6 +13,7 @@ export default class SettingsForm extends Component {
 		this.state.sendUnknownCommands = props.settings.sendUnknownCommands;
 		this.state.theme = props.settings.theme;
 		this.state.density = props.settings.density;
+		this.state.timestamps = props.settings.timestamps;
 		this.state.monospace = props.settings.monospace;
 		this.state.fontSize = props.settings.fontSize
 			?? ({ small: 12, large: 17 }[props.settings.textSize] || 14);
@@ -122,6 +123,16 @@ export default class SettingsForm extends Component {
 					Extended layout (avatars in messages and member list)
 				</label>
 				<br/><br/>
+
+				<label>
+					Timestamps:
+					<select name="timestamps">
+						<option value="right" selected=${this.state.timestamps !== "left"}>Right (IRCCloud)</option>
+						<option value="left" selected=${this.state.timestamps === "left"}>Left (WeeChat)</option>
+					</select>
+				</label>
+				<div class="settings-hint">The extended layout always shows them on the right.</div>
+				<br/>
 
 				<label class="font-size-setting">
 					Text size:
