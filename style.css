@@ -1906,3 +1906,17 @@ html:not([data-density="extended"]) #buffer .timestamp-range-end {
 		max-width: 7em;
 	}
 }
+
+/* "rui is typing…" just above the composer. */
+.composer-typing {
+	position: absolute;
+	left: 14px;
+	bottom: 100%;
+	z-index: 5;
+	padding: 2px 8px;
+	border-radius: 6px 6px 0 0;
+	font-size: 0.8em;
+	color: var(--gray);
+	background: var(--main-background);
+	pointer-events: none;
+}

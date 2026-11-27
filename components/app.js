@@ -338,6 +338,8 @@ export default class App extends Component {
 		}
 		this.state.collapsedNetworks = new Set(store.collapsedNetworks.load() || []);
 		this.state.notifyLevels = store.notifyLevels.load() || {};
+		// Who is typing where (IRCv3 +typing): { "<serverID>/<buffer>": { nick: expiresAt } }
+		this.state.typing = {};
 		applyTheme(this.state.settings.theme);
 		applyDisplay(this.state.settings);
 
@@ -808,6 +810,85 @@ export default class App extends Component {
 
 	updateWindowHash() {
 		window.location = this.computeWindowHash();
+	}
+
+	// --- Typing indicators (IRCv3 +typing client tag) ---
+	// Others' typing is only shown while we share ours (see Composer).
+
+	typingKey(serverID, bufName) {
+		return serverID + "/" + bufName.toLowerCase();
+	}
+
+	setTyping(serverID, bufName, nick, expiresAt) {
+		this.setState((state) => {
+			let key = this.typingKey(serverID, bufName);
+			let entry = { ...(state.typing[key] || {}) };
+			if (expiresAt) {
+				entry[nick] = expiresAt;
+			} else if (entry[nick]) {
+				delete entry[nick];
+			} else {
+				return null;
+			}
+			return { typing: { ...state.typing, [key]: entry } };
+		});
+	}
+
+	pruneTyping() {
+		let now = Date.now();
+		let changed = false;
+		let typing = {};
+		for (let [key, entry] of Object.entries(this.state.typing)) {
+			let kept = {};
+			for (let [nick, expiresAt] of Object.entries(entry)) {
+				if (expiresAt > now) {
+					kept[nick] = expiresAt;
+				} else {
+					changed = true;
+				}
+			}
+			typing[key] = kept;
+		}
+		if (changed) {
+			this.setState({ typing });
+		}
+	}
+
+	handleTypingMessage(serverID, msg) {
+		let client = this.clients.get(serverID);
+		let state = msg.tags["+typing"];
+		if (!state || !msg.prefix || client.isMyNick(msg.prefix.name)) {
+			return;
+		}
+		let target = msg.params[0];
+		let bufName = client.isMyNick(target) ? msg.prefix.name : target;
+		// "active" lasts 6 s without a refresh; "paused" and "done" clear it.
+		this.setTyping(serverID, bufName, msg.prefix.name, state === "active" ? Date.now() + 6000 : null);
+	}
+
+	sendTyping(state) {
+		let buf = this.state.buffers.get(this.state.activeBuffer);
+		if (!buf || buf.type === BufferType.SERVER || this.state.settings.shareTyping === false) {
+			return;
+		}
+		let client = this.clients.get(buf.server);
+		if (!client || !client.caps.enabled.has("message-tags")) {
+			return;
+		}
+		client.send({ tags: { "+typing": state }, command: "TAGMSG", params: [buf.name] });
+	}
+
+	activeTypingNicks() {
+		if (this.state.settings.shareTyping === false) {
+			return [];
+		}
+		let buf = this.state.buffers.get(this.state.activeBuffer);
+		if (!buf) {
+			return [];
+		}
+		let entry = this.state.typing[this.typingKey(buf.server, buf.name)] || {};
+		let now = Date.now();
+		return Object.keys(entry).filter((nick) => entry[nick] > now);
 	}
 
 	// Per-buffer notification level: "mentions" (default), "all" or "mute".
@@ -1295,6 +1376,18 @@ export default class App extends Component {
 		let destBuffers = this.routeMessage(serverID, msg);
 
 		this.setState((state) => State.handleMessage(state, msg, serverID, client));
+
+		if (msg.command === "TAGMSG") {
+			this.handleTypingMessage(serverID, msg);
+		} else if ((msg.command === "PRIVMSG" || msg.command === "NOTICE") && msg.prefix) {
+			// A message ends that nick's typing in that conversation.
+			let target = msg.params[0];
+			let bufName = client.isMyNick(target) ? msg.prefix.name : target;
+			let entry = this.state.typing[this.typingKey(serverID, bufName)];
+			if (entry && entry[msg.prefix.name]) {
+				this.setTyping(serverID, bufName, msg.prefix.name, null);
+			}
+		}
 
 		let target, channel;
 		switch (msg.command) {
@@ -2355,6 +2448,7 @@ export default class App extends Component {
 	}
 
 	componentDidMount() {
+		this.typingPruneInterval = setInterval(() => this.pruneTyping(), 1000);
 		this.baseTitle = document.title;
 		setupKeybindings(this);
 		window.addEventListener("focus", this.handleWindowFocus);
@@ -2362,6 +2456,7 @@ export default class App extends Component {
 	}
 
 	componentWillUnmount() {
+		clearInterval(this.typingPruneInterval);
 		document.title = this.baseTitle;
 		window.removeEventListener("focus", this.handleWindowFocus);
 		window.removeEventListener("hashchange", this.handleWindowHashChange);
@@ -2705,6 +2800,8 @@ export default class App extends Component {
 				suggestAsYouType=${this.state.settings.suggestAsYouType !== false}
 				suggestAt=${this.state.settings.suggestAt !== false}
 				confirmLongMessages=${this.state.settings.confirmLongMessages !== false}
+				onTyping=${(state) => this.sendTyping(state)}
+				typingNicks=${this.activeTypingNicks()}
 				nickPrefix=${composerNickPrefix}
 				userModes=${activeServer ? activeServer.userModes : ""}
 			/>

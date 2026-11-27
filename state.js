@@ -280,6 +280,7 @@ export const State = {
 				unreadCounts: true,
 				suggestAsYouType: true,
 				confirmLongMessages: true,
+				shareTyping: true,
 				previews: true,
 				previewUploads: true,
 				previewThirdParty: false,

@@ -53,6 +53,7 @@ export default class Composer extends Component {
 		longPrompt: null,
 	};
 	longPressTimer = null;
+	lastTypingSent = 0;
 	longPressStart = null;
 	// Caret position to restore after a formatting insert re-renders.
 	pendingCaret = null;
@@ -92,6 +93,7 @@ export default class Composer extends Component {
 	handleInput(event) {
 		this.setState({ [event.target.name]: event.target.value });
 		if (event.target.name === "text") {
+			this.reportTyping(event.target.value);
 			this.updateSuggestions(event.target);
 			if (this.state.longPrompt) {
 				this.setState({ longPrompt: null });
@@ -143,6 +145,8 @@ export default class Composer extends Component {
 	}
 
 	sendText(text) {
+		// Sending a message implies "done" typing.
+		this.lastTypingSent = 0;
 		this.props.onSubmit(text);
 		if (this.props.buffer && text.trim()) {
 			this.pushHistory(this.props.buffer.id, text);
@@ -221,6 +225,23 @@ export default class Composer extends Component {
 		this.setState({ text }, () => {
 			input.selectionStart = input.selectionEnd = input.value.length;
 		});
+	}
+
+	// Tells the app to send +typing: "active" at most every 3 s while
+	// writing a message, "done" when the input is cleared.
+	reportTyping(text) {
+		if (!this.props.onTyping) {
+			return;
+		}
+		let typing = text.length > 0 && !text.startsWith("/");
+		let now = Date.now();
+		if (typing && now - this.lastTypingSent > 3000) {
+			this.lastTypingSent = now;
+			this.props.onTyping("active");
+		} else if (!typing && this.lastTypingSent) {
+			this.lastTypingSent = 0;
+			this.props.onTyping("done");
+		}
 	}
 
 	// Nick suggestions (IRCCloud "as you type", TheLounge "@nick"). Looks at
@@ -941,6 +962,20 @@ export default class Composer extends Component {
 			`;
 		}
 
+		let typingLine = null;
+		let nicks = this.props.typingNicks || [];
+		if (nicks.length > 0) {
+			let who;
+			if (nicks.length === 1) {
+				who = html`<strong>${nicks[0]}</strong> is typing…`;
+			} else if (nicks.length === 2) {
+				who = html`<strong>${nicks[0]}</strong> and <strong>${nicks[1]}</strong> are typing…`;
+			} else {
+				who = "Several people are typing…";
+			}
+			typingLine = html`<div class="composer-typing" aria-live="polite">${who}</div>`;
+		}
+
 		// Control codes are invisible in the input: preview them.
 		let preview = null;
 		if (FORMAT_CODES_RE.test(this.state.text)) {
@@ -962,6 +997,7 @@ export default class Composer extends Component {
 				onDragOver=${this.handleDragOver}
 				onDrop=${this.handleDrop}
 			>
+				${typingLine}
 				${formatter}
 				${suggestions}
 				${historyPopup}
