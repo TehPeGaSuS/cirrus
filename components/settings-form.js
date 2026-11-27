@@ -17,6 +17,7 @@ export default class SettingsForm extends Component {
 		this.state.nickColors = props.settings.nickColors;
 		this.state.formatMessages = props.settings.formatMessages;
 		this.state.formatCode = props.settings.formatCode;
+		this.state.formatColors = props.settings.formatColors;
 		this.state.formatQuotes = props.settings.formatQuotes;
 
 		this.handleInput = this.handleInput.bind(this);
@@ -137,6 +138,11 @@ export default class SettingsForm extends Component {
 					Format messages
 				</label>
 				<div class="settings-suboptions">
+					<label>
+						<input type="checkbox" name="formatColors" checked=${this.state.formatColors !== false} disabled=${this.state.formatMessages === false}/>
+						Colours, bold, italic and underline
+					</label>
+					<br/>
 					<label>
 						<input type="checkbox" name="formatCode" checked=${this.state.formatCode !== false} disabled=${this.state.formatMessages === false}/>
 						\`Inline code\` and \`\`\`code blocks\`\`\`

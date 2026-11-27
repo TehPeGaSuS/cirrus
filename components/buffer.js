@@ -141,7 +141,7 @@ class LogLine extends Component {
 				if (ctcp.command === "ACTION") {
 					lineClass = "me-tell";
 					prefix = "*";
-					content = html`${createNick(msg.prefix.name)} ${linkify(stripANSI(ctcp.param), onChannelClick)}`;
+					content = html`${createNick(msg.prefix.name)} ${formatMessage(ctcp.param, onChannelClick)}`;
 				} else {
 					content = html`
 						${createNick(msg.prefix.name)} has sent a CTCP command: ${ctcp.command} ${ctcp.param}
@@ -156,7 +156,7 @@ class LogLine extends Component {
 				if (this.props.redacted) {
 					content = html`<i>This message has been deleted.</i>`;
 				} else {
-					content = html`${formatMessage(stripANSI(text), onChannelClick)}`;
+					content = html`${formatMessage(text, onChannelClick)}`;
 					lineClass += " talk";
 				}
 				prefix = html`<${Avatar} nick=${msg.prefix.name}/><span class="nick-caret" aria-hidden="true">${open}</span>${createNick(msg.prefix.name)}<span class="nick-caret" aria-hidden="true">${close}</span>`;

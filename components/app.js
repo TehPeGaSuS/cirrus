@@ -86,6 +86,7 @@ function applyDisplay(settings) {
 		// "Format messages" is the master switch over each formatting option.
 		"data-no-format-code": settings.formatMessages === false || settings.formatCode === false ? "" : null,
 		"data-no-format-quotes": settings.formatMessages === false || settings.formatQuotes === false ? "" : null,
+		"data-no-format-colors": settings.formatMessages === false || settings.formatColors === false ? "" : null,
 	};
 	for (let [name, value] of Object.entries(attrs)) {
 		if (value === null) {

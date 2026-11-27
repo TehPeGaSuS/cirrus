@@ -259,6 +259,7 @@ export const State = {
 				nickColors: true,
 				formatMessages: true,
 				formatCode: true,
+				formatColors: true,
 				formatQuotes: true,
 				bufferEvents: BufferEventsDisplayMode.FOLD,
 				sendUnknownCommands: false,

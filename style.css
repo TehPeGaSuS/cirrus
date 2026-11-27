@@ -1485,3 +1485,20 @@ html[data-no-format-quotes] #buffer .fmt-quote {
 .settings-suboptions label:has(input:disabled) {
 	opacity: 0.5;
 }
+
+/* mIRC formatting (lib/ansi.js parse, lib/format.js). Colours come in as
+ * --irc-fg/--irc-bg on the span; data-no-format-colors neutralises it all. */
+#buffer .irc-bold { font-weight: bold; }
+#buffer .irc-italic { font-style: italic; }
+#buffer .irc-underline { text-decoration: underline; }
+#buffer .irc-strike { text-decoration: line-through; }
+#buffer .irc-underline.irc-strike { text-decoration: underline line-through; }
+#buffer .irc-mono { font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; }
+#buffer .irc-fg { color: var(--irc-fg, currentColor); }
+#buffer .irc-bg { background-color: var(--irc-bg, transparent); }
+html[data-no-format-colors] #buffer :is(.irc-bold, .irc-italic, .irc-underline, .irc-strike, .irc-mono, .irc-fg, .irc-bg) {
+	font: inherit;
+	text-decoration: none;
+	color: inherit;
+	background: none;
+}
