@@ -2303,24 +2303,28 @@ html[data-flat-members] #member-list .member-list-flat {
 #member-list .member-list-grouped ul {
 	overflow: visible;
 }
+/* Header strip in the rank colour with white text; deep enough shades
+ * that white stays readable, the same on every theme. */
 #member-list .member-group {
-	--rank: var(--gray);
+	--rank: #52606d;
 }
-#member-list .member-group[data-rank="owner"] { --rank: #e7aa00; }
-#member-list .member-group[data-rank="admin"] { --rank: #a855f7; }
-#member-list .member-group[data-rank="operator"] { --rank: #e0453a; }
-#member-list .member-group[data-rank="halfop"] { --rank: #e07a1f; }
-#member-list .member-group[data-rank="voice"] { --rank: #38b000; }
+#member-list .member-group[data-rank="owner"] { --rank: #9a6f00; }
+#member-list .member-group[data-rank="admin"] { --rank: #7c3aed; }
+#member-list .member-group[data-rank="operator"] { --rank: #b91c1c; }
+#member-list .member-group[data-rank="halfop"] { --rank: #a3500f; }
+#member-list .member-group[data-rank="voice"] { --rank: #2f7d0a; }
 #member-list .member-group-header {
 	display: flex;
 	justify-content: space-between;
 	gap: 12px;
-	padding: 8px 12px 4px;
+	margin-top: 4px;
+	padding: 5px 12px;
 	font-size: 0.72rem;
 	font-weight: 700;
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
-	color: color-mix(in srgb, var(--rank) 70%, var(--main-color));
+	color: #ffffff;
+	background: var(--rank);
 }
 /* The group header already shows the symbol. */
 #member-list .member-group .membership {
