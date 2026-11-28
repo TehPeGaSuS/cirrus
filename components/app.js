@@ -54,6 +54,9 @@ const configPromise = fetch("./config.json")
 	});
 
 const CHATHISTORY_MAX_SIZE = 4000;
+// Messages loaded per conversation on a fresh page load; older ones come
+// in by scrolling up. Keeps connecting fast with hundreds of channels.
+const BACKLOG_PAGE_SIZE = 100;
 
 function applyTheme(theme) {
 	let root = document.documentElement;
@@ -1626,6 +1629,17 @@ export default class App extends Component {
 
 		let now = irc.formatDate(new Date());
 		let targets = await client.fetchHistoryTargets(now, lastReceipt.time);
+		// Conversations whose missed messages couldn't be loaded at all;
+		// reported once, quietly, instead of one error per conversation.
+		let failed = [];
+		let pending = targets.length;
+		let done = () => {
+			pending--;
+			if (pending === 0 && failed.length > 0) {
+				let shown = failed.slice(0, 5).join(", ") + (failed.length > 5 ? ` and ${failed.length - 5} more` : "");
+				this.showError(`Couldn't load missed messages for ${shown}. Scroll up in them to try again.`);
+			}
+		};
 		targets.forEach(async (target) => {
 			let from = lastReceipt;
 			let to = { time: now };
@@ -1654,11 +1668,28 @@ export default class App extends Component {
 
 			let result;
 			try {
-				result = await client.fetchHistoryBetween(target.name, from, to, CHATHISTORY_MAX_SIZE);
+				if (!buf || buf.messages.length === 0) {
+					// Fresh page load: just the latest page; scrolling up
+					// loads the rest. (With messages already on screen, a
+					// reconnect catches up exactly, so there's no hole.)
+					result = await client.fetchHistoryBefore(target.name, now, BACKLOG_PAGE_SIZE);
+				} else {
+					result = await client.fetchHistoryBetween(target.name, from, to, CHATHISTORY_MAX_SIZE);
+				}
 			} catch (err) {
-				console.error("Failed to fetch backlog for '" + target.name + "': ", err);
-				this.showError("Failed to fetch backlog for '" + target.name + "'");
-				return;
+				// Too much missed (over CHATHISTORY_MAX_SIZE, e.g. a busy
+				// channel after days away) or a failed request: fall back
+				// to the latest page, so recent messages still show; the
+				// gap can be loaded by scrolling up.
+				console.warn("Failed to fetch backlog for '" + target.name + "', loading the latest page instead: ", err);
+				try {
+					result = await client.fetchHistoryBefore(target.name, now, CHATHISTORY_MAX_SIZE);
+				} catch (err2) {
+					console.error("Failed to fetch backlog for '" + target.name + "': ", err2);
+					failed.push(target.name);
+					done();
+					return;
+				}
 			}
 
 			for (let msg of result.messages) {
@@ -1667,6 +1698,7 @@ export default class App extends Component {
 					this.handleChatMessage(serverID, bufName, msg);
 				}
 			}
+			done();
 		});
 	}
 
