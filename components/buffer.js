@@ -68,6 +68,17 @@ function _Timestamp({ date, url, showSeconds, clock24 }) {
 	`;
 }
 
+// The sender's real name, shown greyed after the nick in the extended
+// layout when "Show real names" is on (CSS); empty when unknown or just
+// the nick again.
+function realnameOf(server, nick) {
+	let user = server && server.users ? server.users.get(nick) : null;
+	if (!user || !irc.isMeaningfulRealname(user.realname, nick)) {
+		return null;
+	}
+	return html`<span class="realname">${stripANSI(user.realname)}</span>`;
+}
+
 // " (user@host)" after a nick in join/part/quit lines, when known.
 function userHost(prefix) {
 	if (!prefix || !prefix.user || !prefix.host) {
@@ -100,13 +111,86 @@ function Timestamp(props) {
  * Unimportant and noisy messages that may clutter the discussion should be
  * folded.
  */
-function canFoldMessage(msg) {
+// "+o" -> "opped", "-q" -> "demoted from owner", ...
+const MEMBERSHIP_VERBS = {
+	"~": ["promoted to owner", "demoted from owner"],
+	"&": ["promoted to admin", "demoted from admin"],
+	"@": ["opped", "deopped"],
+	"%": ["halfopped", "dehalfopped"],
+	"+": ["voiced", "devoiced"],
+};
+
+// Parses a channel MODE that only changes memberships (+o, -v, +qo ...).
+// Returns [{ nick, prefix, mode, add }] or null when the MODE changes
+// anything else (those keep the generic wording).
+function membershipChanges(msg, server) {
+	if (msg.command !== "MODE" || !server || !server.membershipModes) {
+		return null;
+	}
+	let prefixByMode = new Map(server.membershipModes.map((m) => [m.mode, m.prefix]));
+	let modeStr = msg.params[1] || "";
+	let args = msg.params.slice(2);
+	let changes = [];
+	let add = null;
+	for (let ch of modeStr) {
+		if (ch === "+" || ch === "-") {
+			add = ch === "+";
+			continue;
+		}
+		let prefix = prefixByMode.get(ch);
+		if (add === null || prefix === undefined || args.length === 0) {
+			return null;
+		}
+		changes.push({ nick: args.shift(), prefix, mode: ch, add });
+	}
+	return changes.length > 0 && args.length === 0 ? changes : null;
+}
+
+// Groups membership changes per nick: [[nick, [change...]], ...].
+function changesByNick(changes) {
+	let byNick = new Map();
+	for (let c of changes) {
+		if (!byNick.has(c.nick)) {
+			byNick.set(c.nick, []);
+		}
+		byNick.get(c.nick).push(c);
+	}
+	return [...byNick];
+}
+
+// Net effect of a sequence of membership changes: +v then -v on the same
+// nick cancel out, so a folded summary shows only what actually changed.
+function netChanges(changes) {
+	let net = new Map();
+	for (let c of changes) {
+		let key = c.nick.toLowerCase() + " " + c.mode;
+		let prev = net.get(key);
+		if (prev && prev.add !== c.add) {
+			net.delete(key);
+		} else {
+			net.set(key, c);
+		}
+	}
+	return [...net.values()];
+}
+
+function membershipVerb(change) {
+	let verbs = MEMBERSHIP_VERBS[change.prefix];
+	if (verbs) {
+		return verbs[change.add ? 0 : 1];
+	}
+	return (change.add ? "given +" : "removed from +") + change.mode;
+}
+
+function canFoldMessage(msg, server) {
 	switch (msg.command) {
 	case "JOIN":
 	case "PART":
 	case "QUIT":
 	case "NICK":
 		return true;
+	case "MODE":
+		return membershipChanges(msg, server) !== null;
 	}
 	return false;
 }
@@ -190,7 +274,7 @@ class LogLine extends Component {
 				// and IRCCloud; it reflects their current membership.
 				let membership = buf.members ? buf.members.get(msg.prefix.name) : null;
 				let modeSymbol = membership ? html`<${Membership} value=${membership[0]}/>` : null;
-				prefix = html`<${Avatar} nick=${msg.prefix.name}/><span class="nick-caret" aria-hidden="true">${open}</span><span class="nick-with-mode">${modeSymbol}${createNick(msg.prefix.name)}</span><span class="nick-caret" aria-hidden="true">${close}</span>`;
+				prefix = html`<${Avatar} nick=${msg.prefix.name}/><span class="nick-caret" aria-hidden="true">${open}</span><span class="nick-with-mode">${modeSymbol}${createNick(msg.prefix.name)}${realnameOf(server, msg.prefix.name)}</span><span class="nick-caret" aria-hidden="true">${close}</span>`;
 			}
 
 			let allowedPrefixes = server.statusMsg;
@@ -248,6 +332,21 @@ class LogLine extends Component {
 			let modeStr = msg.params[1];
 
 			let user = html`${createNick(msg.prefix.name)}`;
+
+			// "@rui was opped (+o) by tester", "~rui was promoted to owner
+			// (+q), opped (+o) by tester": any number of membership changes.
+			let memberChanges = buf.type === BufferType.CHANNEL ? membershipChanges(msg, server) : null;
+			if (memberChanges) {
+				lineClass = "event mode-event";
+				let parts = changesByNick(memberChanges).map(([nick, changes], i) => {
+					let firstAdd = changes.find((c) => c.add);
+					let symbol = firstAdd ? html`<${Membership} value=${firstAdd.prefix}/>` : null;
+					let list = changes.map((c, j) => html`${j > 0 ? ", " : ""}${membershipVerb(c)} <span class="mode-letter membership ${irc.STD_MEMBERSHIP_NAMES[c.prefix] || ""}">(${c.add ? "+" : "-"}${c.mode})</span>`);
+					return html`${i > 0 ? "; " : ""}${symbol}${createNick(nick)} was ${list}`;
+				});
+				content = html`${parts} by ${user}`;
+				break;
+			}
 
 			// TODO: use irc.forEachChannelModeUpdate()
 			if (buf.type === BufferType.CHANNEL && modeStr.length === 2 && server.cm(buf.name) === server.cm(target)) {
@@ -491,6 +590,7 @@ class FoldGroup extends Component {
 			"PART": [],
 			"QUIT": [],
 			"NICK": [],
+			"MODE": [],
 		};
 		msgs.forEach((msg) => {
 			byCommand[msg.command].push(msg);
@@ -542,6 +642,20 @@ class FoldGroup extends Component {
 			`);
 		});
 
+		// "rui (promoted to owner, opped)", one entry per nick.
+		let modeChanges = [];
+		byCommand["MODE"].forEach((msg) => {
+			modeChanges.push(...(membershipChanges(msg, server) || []));
+		});
+		changesByNick(netChanges(modeChanges)).forEach(([nick, changes]) => {
+			if (first) {
+				first = false;
+			} else {
+				content.push(", ");
+			}
+			content.push(html`${createNick(nick)} (${changes.map(membershipVerb).join(", ")})`);
+		});
+
 		let lastMsg = msgs[msgs.length - 1];
 		let firstDate = new Date(msgs[0].tags.time);
 		let lastDate = new Date(lastMsg.tags.time);
@@ -580,7 +694,7 @@ class FoldGroup extends Component {
 		}
 
 		return html`
-			<div class="foldgroup">
+			<div class="foldgroup${expanded ? " expanded" : ""}">
 				<div
 					class="logline foldgroup-summary"
 					data-key=${msgs[0].key}
@@ -597,7 +711,7 @@ class FoldGroup extends Component {
 				>
 					${timestamp}
 					${" "}
-					<span class="prefix"><span class="foldgroup-toggle">${expanded ? "▾" : "▸"}</span></span>
+					<span class="prefix"><span class="foldgroup-toggle" aria-hidden="true">${expanded ? "[-]" : "[+]"}</span></span>
 					${" "}
 					<span class="body">${content}</span>
 				</div>
@@ -898,7 +1012,7 @@ export default class Buffer extends Component {
 		buf.messages.forEach((msg) => {
 			let sep = [];
 
-			if (settings.bufferEvents === BufferEventsDisplayMode.HIDE && canFoldMessage(msg)) {
+			if (settings.bufferEvents === BufferEventsDisplayMode.HIDE && canFoldMessage(msg, server)) {
 				return;
 			}
 
@@ -929,7 +1043,7 @@ export default class Buffer extends Component {
 			}
 
 			// TODO: consider checking the time difference too
-			if (settings.bufferEvents === BufferEventsDisplayMode.FOLD && canFoldMessage(msg)) {
+			if (settings.bufferEvents === BufferEventsDisplayMode.FOLD && canFoldMessage(msg, server)) {
 				foldMessages.push(msg);
 				return;
 			}

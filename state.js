@@ -273,6 +273,7 @@ export const State = {
 				clock24: true,
 				density: "compact",
 				timestamps: "right",
+				showRealnames: false,
 				monospace: true,
 				// fontSize: unset means "old textSize setting, else 14"
 				modeSymbols: true,

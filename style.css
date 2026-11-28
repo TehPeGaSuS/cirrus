@@ -2243,3 +2243,41 @@ html[data-no-mode-symbols] #buffer .nick-with-mode .membership {
 		overflow-y: auto;
 	}
 }
+
+/* Real names after the nick (extended layout, "Show real names"). */
+#buffer .realname {
+	display: none;
+}
+html[data-density="extended"][data-realnames] #buffer .realname {
+	display: inline;
+	margin-left: 0.5em;
+	font-weight: 400;
+	font-size: 0.85em;
+	color: var(--gray);
+}
+
+/* Membership mode changes: "(+o)" in the membership colour. */
+#buffer .mode-letter {
+	font-weight: 600;
+}
+
+/* Folded event groups, IRCCloud style: ⊞/⊟ toggle, a shaded band while
+ * expanded, and "›" before each expanded event. */
+/* "[+]" / "[-]" in monospace, like IRCCloud. */
+#buffer .foldgroup-toggle {
+	display: inline;
+	width: auto;
+	font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
+	white-space: nowrap;
+	opacity: 0.75;
+}
+#buffer .foldgroup.expanded {
+	margin: 2px -16px;
+	padding: 2px 16px;
+	background: color-mix(in srgb, var(--main-color) 6%, transparent);
+	border-radius: 6px;
+}
+#buffer .foldgroup.expanded > .logline:not(.foldgroup-summary) > .body::before {
+	content: "› ";
+	color: var(--gray);
+}

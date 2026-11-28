@@ -143,6 +143,7 @@ export default class SettingsForm extends Component {
 				], st.timestamps === "left" ? "left" : "right")}
 				${this.toggle("clock24", "24-hour clock", null)}
 				${this.toggle("secondsInTimestamps", "Show seconds", null, { on: st.secondsInTimestamps !== false })}
+				${this.toggle("showRealnames", "Show real names", "After the nick, in the extended layout.", { on: st.showRealnames === true })}
 				${this.toggle("modeSymbols", "Show usermode symbols", "@, +, etc. before nicks in messages and the member list.")}
 				${this.toggle("nickColors", "Colourise nicknames", null)}
 				${this.toggle("mentionColors", "Colourise mentions", "Nicks mentioned in messages take that person's colour.")}
