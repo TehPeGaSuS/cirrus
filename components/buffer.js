@@ -1,4 +1,4 @@
-import { html, Component } from "../lib/index.js";
+import { html, Component, createContext } from "../lib/index.js";
 import linkify from "../lib/linkify.js";
 import formatMessage from "../lib/format.js";
 import Previews from "./previews.js";
@@ -68,15 +68,32 @@ function _Timestamp({ date, url, showSeconds, clock24 }) {
 	`;
 }
 
+// The server's user map, provided by Buffer. Message lines don't re-render
+// once drawn (shouldComponentUpdate), but context consumers still do: real
+// names learned after history was drawn (WHO, extended-join) then show up
+// without re-rendering every line.
+const UsersContext = createContext(null);
+
+function Realname({ nick }) {
+	return html`
+		<${UsersContext.Consumer}>
+			${(users) => {
+				let user = users ? users.get(nick) : null;
+				let realname = user && user.realname ? stripANSI(user.realname).trim() : "";
+				// Skip unknown names and ones that are just the nick again.
+				if (!realname || !irc.isMeaningfulRealname(user.realname, nick) || realname.toLowerCase() === nick.toLowerCase()) {
+					return null;
+				}
+				return html`<span class="realname">${realname}</span>`;
+			}}
+		</>
+	`;
+}
+
 // The sender's real name, shown greyed after the nick in the extended
-// layout when "Show real names" is on (CSS); empty when unknown or just
-// the nick again.
+// layout when "Show real names" is on (CSS).
 function realnameOf(server, nick) {
-	let user = server && server.users ? server.users.get(nick) : null;
-	if (!user || !irc.isMeaningfulRealname(user.realname, nick)) {
-		return null;
-	}
-	return html`<span class="realname">${stripANSI(user.realname)}</span>`;
+	return html`<${Realname} nick=${nick}/>`;
 }
 
 // " (user@host)" after a nick in join/part/quit lines, when known.
@@ -1066,9 +1083,11 @@ export default class Buffer extends Component {
 		children.push(createFoldGroup(foldMessages));
 
 		return html`
-			<div class="logline-list" role="list">
-				${children}
-			</div>
+			<${UsersContext.Provider} value=${server ? server.users : null}>
+				<div class="logline-list" role="list">
+					${children}
+				</div>
+			</>
 		`;
 	}
 }
