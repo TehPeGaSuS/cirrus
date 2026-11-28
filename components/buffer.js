@@ -356,8 +356,11 @@ class LogLine extends Component {
 			if (memberChanges) {
 				lineClass = "event mode-event";
 				let parts = changesByNick(memberChanges).map(([nick, changes], i) => {
-					let firstAdd = changes.find((c) => c.add);
-					let symbol = firstAdd ? html`<${Membership} value=${firstAdd.prefix}/>` : null;
+					// Show the highest membership granted (membershipModes is
+					// ordered highest first): "+oa" shows & (admin), not @.
+					let rank = (c) => server.membershipModes.findIndex((m) => m.prefix === c.prefix);
+					let top = changes.filter((c) => c.add).sort((a, b) => rank(a) - rank(b))[0];
+					let symbol = top ? html`<${Membership} value=${top.prefix}/>` : null;
 					let list = changes.map((c, j) => html`${j > 0 ? ", " : ""}${membershipVerb(c)} <span class="mode-letter membership ${irc.STD_MEMBERSHIP_NAMES[c.prefix] || ""}">(${c.add ? "+" : "-"}${c.mode})</span>`);
 					return html`${i > 0 ? "; " : ""}${symbol}${createNick(nick)} was ${list}`;
 				});
