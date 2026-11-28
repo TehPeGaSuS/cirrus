@@ -81,7 +81,7 @@ function eventReason(reason, onChannelClick) {
 	if (!reason) {
 		return null;
 	}
-	return html` <span class="event-reason">(${formatMessage(reason, onChannelClick)})</span>`;
+	return html` <span class="event-reason"><span class="ev-paren">(</span>${formatMessage(reason, onChannelClick)}<span class="ev-paren">)</span></span>`;
 }
 
 function Timestamp(props) {
@@ -186,7 +186,11 @@ class LogLine extends Component {
 					`;
 					lineClass += " talk";
 				}
-				prefix = html`<${Avatar} nick=${msg.prefix.name}/><span class="nick-caret" aria-hidden="true">${open}</span>${createNick(msg.prefix.name)}<span class="nick-caret" aria-hidden="true">${close}</span>`;
+				// The sender's channel mode symbol (~ & @ % +), like WeeChat
+				// and IRCCloud; it reflects their current membership.
+				let membership = buf.members ? buf.members.get(msg.prefix.name) : null;
+				let modeSymbol = membership ? html`<${Membership} value=${membership[0]}/>` : null;
+				prefix = html`<${Avatar} nick=${msg.prefix.name}/><span class="nick-caret" aria-hidden="true">${open}</span><span class="nick-with-mode">${modeSymbol}${createNick(msg.prefix.name)}</span><span class="nick-caret" aria-hidden="true">${close}</span>`;
 			}
 
 			let allowedPrefixes = server.statusMsg;
@@ -208,21 +212,24 @@ class LogLine extends Component {
 		// WeeChat style: "nick (user@host) has joined #chan", with the
 		// part/quit reason in parentheses.
 		case "JOIN":
+			lineClass = "event";
 			prefix = html`<span class="prefix-join">${"-->"}</span>`;
 			content = html`
-				${createNick(msg.prefix.name)}${userHost(msg.prefix)} has joined ${msg.params[0]}
+				<span class="ev-arrow">→ </span>${createNick(msg.prefix.name)}<span class="ev-short"> joined</span>${userHost(msg.prefix)}<span class="ev-long"> has joined ${msg.params[0]}</span>
 			`;
 			break;
 		case "PART":
+			lineClass = "event";
 			prefix = html`<span class="prefix-leave">${"<--"}</span>`;
 			content = html`
-				${createNick(msg.prefix.name)}${userHost(msg.prefix)} has left ${msg.params[0]}${eventReason(msg.params[1], onChannelClick)}
+				<span class="ev-arrow">← </span>${createNick(msg.prefix.name)}<span class="ev-short"> left</span>${userHost(msg.prefix)}<span class="ev-long"> has left ${msg.params[0]}</span>${eventReason(msg.params[1], onChannelClick)}
 			`;
 			break;
 		case "QUIT":
+			lineClass = "event";
 			prefix = html`<span class="prefix-leave">${"<--"}</span>`;
 			content = html`
-				${createNick(msg.prefix.name)}${userHost(msg.prefix)} has quit${eventReason(msg.params[0], onChannelClick)}
+				<span class="ev-arrow">← </span>${createNick(msg.prefix.name)}<span class="ev-short"> quit</span>${userHost(msg.prefix)}<span class="ev-long"> has quit</span>${eventReason(msg.params[0], onChannelClick)}
 			`;
 			break;
 		case "NICK":

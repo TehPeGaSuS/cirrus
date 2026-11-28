@@ -1354,7 +1354,7 @@ html[data-density="extended"] #buffer .logline > .prefix > .avatar {
 html[data-density="extended"] #buffer .logline > .prefix > .avatar > span {
 	font-size: 15px;
 }
-html[data-density="extended"] #buffer .logline > .prefix > .nick {
+html[data-density="extended"] #buffer .logline > .prefix > .nick-with-mode {
 	grid-column: 2;
 	grid-row: 1;
 	justify-self: start;
@@ -1367,7 +1367,7 @@ html[data-density="extended"] #buffer .logline.notice > .body {
 html[data-density="extended"] #buffer .logline:not(.continuation):is(.talk, .notice) {
 	margin-top: 8px;
 }
-html[data-density="extended"] #buffer .logline.continuation > .prefix > :is(.avatar, .nick) {
+html[data-density="extended"] #buffer .logline.continuation > .prefix > :is(.avatar, .nick-with-mode) {
 	display: none;
 }
 html[data-density="extended"] #buffer .logline.continuation > .body {
@@ -2069,10 +2069,49 @@ html:root #buffer-header:not(:has(.description)) .title {
 	padding-bottom: 0;
 }
 
-/* Phones: a slightly smaller user@host so "nick (user@host)  time" fits on
- * the first line of join/part/quit lines, with the rest wrapping below. */
+/* IRCCloud-style wording is rendered alongside WeeChat's (buffer.js) and
+ * only shown on phones with right-side timestamps, below. */
+#buffer .ev-arrow, #buffer .ev-short {
+	display: none;
+}
+
+/* Phones, compact layout, times on the right: IRCCloud-like lines. */
 @media (max-width: 640px) {
-	#buffer .userhost {
-		font-size: 0.85em;
+	/* "nick message": no nick column separator. */
+	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline > .prefix {
+		border-right: 0;
+		padding-right: 0;
+		margin-right: 0.5ch;
+	}
+	/* Long words (URLs, hosts) break to fill the line. Extended layout
+	 * (IRCCloud style) and compact with right-side times alike. */
+	html:is([data-density="extended"], [data-timestamps="right"]) #buffer .logline > .body {
+		overflow-wrap: anywhere;
+	}
+	/* user@host breaks anywhere to fill the line, like IRCCloud. */
+	html:is([data-density="extended"], [data-timestamps="right"]) #buffer .userhost {
+		word-break: break-all;
+	}
+	/* Events: "→ nick joined (user@host)", "← nick quit (user@host) reason",
+	 * greyed, wrapped lines hanging under the nick. */
+	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline.event > .prefix,
+	html:is([data-density="extended"], [data-timestamps="right"]) #buffer .ev-long,
+	html:is([data-density="extended"], [data-timestamps="right"]) #buffer .ev-paren {
+		display: none;
+	}
+	html:is([data-density="extended"], [data-timestamps="right"]) #buffer .ev-arrow,
+	html:is([data-density="extended"], [data-timestamps="right"]) #buffer .ev-short {
+		display: inline;
+	}
+	html[data-density="extended"] #buffer .logline.event > .body {
+		color: var(--gray);
+	}
+	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline.event {
+		padding-left: calc(1ch + 2ch);
+		text-indent: -2ch;
+		color: var(--gray);
+	}
+	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline.event .timestamp {
+		text-indent: 0;
 	}
 }
