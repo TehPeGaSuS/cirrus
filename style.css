@@ -2303,16 +2303,31 @@ html[data-flat-members] #member-list .member-list-flat {
 #member-list .member-list-grouped ul {
 	overflow: visible;
 }
-/* Header strip in the rank colour with white text; deep enough shades
- * that white stays readable, the same on every theme. */
-#member-list .member-group {
-	--rank: #52606d;
+/* Header strips in IRCCloud's member-group colours (IRCCloud Android
+ * res/values/colors.xml + themes, Apache-2.0): a muted strip with tinted
+ * text, one set for light themes and one for dark ones. */
+#member-list .member-group { --strip: #D9E7FF; --strip-text: #666666; }
+#member-list .member-group[data-rank="owner"] { --strip: #FFFFD1; --strip-text: #E7AA00; }
+#member-list .member-group[data-rank="admin"] { --strip: #EDCCFF; --strip-text: #6500A5; }
+#member-list .member-group[data-rank="operator"] { --strip: #FEF2F2; --strip-text: #BA1719; }
+#member-list .member-group[data-rank="halfop"] { --strip: #FFFAF2; --strip-text: #B55900; }
+#member-list .member-group[data-rank="voice"] { --strip: #F4FFED; --strip-text: #25B100; }
+
+html:is([data-theme="dark"], [data-palette]) #member-list .member-group { --strip: #2b3854; --strip-text: #88b2dd; }
+html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-rank="owner"] { --strip: #6b5814; --strip-text: #ffebb4; }
+html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-rank="admin"] { --strip: #553384; --strip-text: #c872ff; }
+html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-rank="operator"] { --strip: #843e3e; --strip-text: #f4a9aa; }
+html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-rank="halfop"] { --strip: #684f27; --strip-text: #ffbf82; }
+html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-rank="voice"] { --strip: #335700; --strip-text: #99ff7e; }
+@media (prefers-color-scheme: dark) {
+	html:not([data-theme]) #member-list .member-group { --strip: #2b3854; --strip-text: #88b2dd; }
+	html:not([data-theme]) #member-list .member-group[data-rank="owner"] { --strip: #6b5814; --strip-text: #ffebb4; }
+	html:not([data-theme]) #member-list .member-group[data-rank="admin"] { --strip: #553384; --strip-text: #c872ff; }
+	html:not([data-theme]) #member-list .member-group[data-rank="operator"] { --strip: #843e3e; --strip-text: #f4a9aa; }
+	html:not([data-theme]) #member-list .member-group[data-rank="halfop"] { --strip: #684f27; --strip-text: #ffbf82; }
+	html:not([data-theme]) #member-list .member-group[data-rank="voice"] { --strip: #335700; --strip-text: #99ff7e; }
 }
-#member-list .member-group[data-rank="owner"] { --rank: #9a6f00; }
-#member-list .member-group[data-rank="admin"] { --rank: #7c3aed; }
-#member-list .member-group[data-rank="operator"] { --rank: #b91c1c; }
-#member-list .member-group[data-rank="halfop"] { --rank: #a3500f; }
-#member-list .member-group[data-rank="voice"] { --rank: #2f7d0a; }
+
 #member-list .member-group-header {
 	display: flex;
 	justify-content: space-between;
@@ -2323,8 +2338,8 @@ html[data-flat-members] #member-list .member-list-flat {
 	font-weight: 700;
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
-	color: #ffffff;
-	background: var(--rank);
+	color: var(--strip-text);
+	background: var(--strip);
 }
 /* The group header already shows the symbol. */
 #member-list .member-group .membership {
