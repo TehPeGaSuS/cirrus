@@ -121,7 +121,7 @@ export default class SettingsForm extends Component {
 			<form class="settings-form" onInput=${this.handleInput} onSubmit=${this.handleSubmit}>
 				<h3 class="settings-section">Display</h3>
 				${this.select("theme", "Theme", null, THEMES, st.theme || "auto")}
-				${this.select("density", "Layout", "Compact: WeeChat-style columns. Extended: IRCCloud-style, with avatars.", [
+				${this.select("density", "Layout", "Compact: nick and message in columns. Extended: avatars, nick above the message.", [
 					["compact", "Compact"],
 					["extended", "Extended"],
 				], st.density === "extended" ? "extended" : "compact")}
@@ -138,8 +138,8 @@ export default class SettingsForm extends Component {
 
 				<h3 class="settings-section">Message layout</h3>
 				${this.select("timestamps", "Timestamps", "The extended layout always shows them on the right.", [
-					["right", "Right (IRCCloud)"],
-					["left", "Left (WeeChat)"],
+					["right", "Right"],
+					["left", "Left"],
 				], st.timestamps === "left" ? "left" : "right")}
 				${this.toggle("clock24", "24-hour clock", null)}
 				${this.toggle("secondsInTimestamps", "Show seconds", null, { on: st.secondsInTimestamps !== false })}
@@ -167,7 +167,7 @@ export default class SettingsForm extends Component {
 				<h3 class="settings-section">Composing</h3>
 				${this.toggle("confirmLongMessages", "Ask to send text snippets", "Prompt before sending more than 3 IRC lines; offers to upload them as a text file.")}
 				${this.toggle("suggestAsYouType", "Suggest nicknames as you type", null)}
-				${this.toggle("suggestAt", "Suggest nicknames after @", "TheLounge style: @ru → rui")}
+				${this.toggle("suggestAt", "Suggest nicknames after @", "@ru → rui")}
 				${this.text("nickIgnoreChars", "Ignore when matching nicks", "Typing \"rui\" also finds _rui_, [rui] and rui|away. Also used by Tab.", "", "settings-short")}
 				${this.toggle("sendUnknownCommands", "Send unknown /commands to the server", "e.g. /ns identify …", { on: st.sendUnknownCommands === true })}
 
