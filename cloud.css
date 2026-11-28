@@ -45,7 +45,8 @@ html[data-theme="cloud"] {
 	--cloud-sidebar-hover: #262c3e;
 	--cloud-border: #e3e7ec;
 	--cloud-highlight: #fff7ed;
-	--cloud-drawer-width: min(85vw, 320px);
+	--cloud-drawer-width: min(72vw, 280px);
+	--cloud-members-drawer-width: min(62vw, 240px);
 
 	--cloud-active-background: var(--cloud-accent);
 	--cloud-active-color: #ffffff;
@@ -479,6 +480,7 @@ html[data-theme="cloud"] .dialog .dialog-body {
 
 	html[data-theme="cloud"] #member-list {
 		right: 0;
+		width: var(--cloud-members-drawer-width);
 		transform: translateX(100%);
 	}
 
