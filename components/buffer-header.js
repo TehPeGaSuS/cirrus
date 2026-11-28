@@ -162,9 +162,10 @@ export default function BufferHeader(props) {
 			class="notify-select"
 			title="Notifications for this conversation"
 			aria-label="Notifications for this conversation"
-			value=${props.notifyLevel || "mentions"}
+			value=${props.notifyLevel || "default"}
 			onChange=${(event) => props.onNotifyLevelChange(event.target.value)}
 		>
+			<option value="default">Notify: default (${props.notifyDefault || "mentions"})</option>
 			<option value="mentions">Notify: mentions</option>
 			<option value="all">Notify: all messages</option>
 			<option value="mute">Mute</option>

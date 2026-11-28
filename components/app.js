@@ -901,14 +901,24 @@ export default class App extends Component {
 		return net + "/" + bufName.toLowerCase();
 	}
 
+	// The level set on this conversation ("mentions", "all", "mute"), or
+	// "default" to follow the global "Notify on all channel messages".
+	getExplicitNotifyLevel(serverID, bufName) {
+		return this.state.notifyLevels[this.notifyKey(serverID, bufName)] || "default";
+	}
+
 	getNotifyLevel(serverID, bufName) {
-		return this.state.notifyLevels[this.notifyKey(serverID, bufName)] || "mentions";
+		let level = this.getExplicitNotifyLevel(serverID, bufName);
+		if (level === "default") {
+			return this.state.settings.notifyAll === true ? "all" : "mentions";
+		}
+		return level;
 	}
 
 	setNotifyLevel(serverID, bufName, level) {
 		let notifyLevels = { ...this.state.notifyLevels };
 		let key = this.notifyKey(serverID, bufName);
-		if (level === "mentions") {
+		if (level === "default") {
 			delete notifyLevels[key];
 		} else {
 			notifyLevels[key] = level;
@@ -980,7 +990,7 @@ export default class App extends Component {
 			let notifyLevel = this.getNotifyLevel(serverID, bufName);
 			let notify = msgUnread === Unread.HIGHLIGHT
 				|| (notifyLevel === "all" && msgUnread === Unread.MESSAGE);
-			if (notifyLevel === "mute") {
+			if (notifyLevel === "mute" || this.state.settings.muteAll === true) {
 				notify = false;
 			}
 			if (!kind) {
@@ -2529,7 +2539,8 @@ export default class App extends Component {
 						onAddNetwork=${this.handleAddNetworkClick}
 						onManageNetwork=${() => this.handleManageNetworkClick(activeBuffer.server)}
 						onOpenSettings=${this.handleOpenSettingsClick}
-						notifyLevel=${this.getNotifyLevel(activeBuffer.server, activeBuffer.name)}
+						notifyLevel=${this.getExplicitNotifyLevel(activeBuffer.server, activeBuffer.name)}
+						notifyDefault=${this.state.settings.notifyAll === true ? "all messages" : "mentions"}
 						onNotifyLevelChange=${(level) => this.setNotifyLevel(activeBuffer.server, activeBuffer.name, level)}
 					/>
 				</section>

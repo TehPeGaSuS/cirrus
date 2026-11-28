@@ -1,41 +1,33 @@
 import { html, Component } from "../lib/index.js";
 import { DEFAULT_IGNORE_CHARS } from "../lib/nickmatch.js";
 
-export default class SettingsForm extends Component {
-	state = {};
+const THEMES = [
+	["auto", "Auto (follow system)"],
+	["light", "Light"],
+	["dark", "Dark"],
+	["cloud", "Cloud"],
+	["cloud-ash", "Cloud Ash"],
+	["cloud-dusk", "Cloud Dusk"],
+	["cloud-emerald", "Cloud Emerald"],
+	["cloud-orchid", "Cloud Orchid"],
+	["cloud-rust", "Cloud Rust"],
+	["cloud-sand", "Cloud Sand"],
+	["cloud-tropic", "Cloud Tropic"],
+];
 
+// Settings, laid out like IRCCloud's: sections of rows, each with a label,
+// an explanation and a switch (or a select/slider/text field) on the right.
+export default class SettingsForm extends Component {
 	constructor(props) {
 		super(props);
 
-		this.state.secondsInTimestamps = props.settings.secondsInTimestamps;
-		this.state.clock24 = props.settings.clock24;
-		this.state.bufferEvents = props.settings.bufferEvents;
-		this.state.sendUnknownCommands = props.settings.sendUnknownCommands;
-		this.state.theme = props.settings.theme;
-		this.state.density = props.settings.density;
-		this.state.timestamps = props.settings.timestamps;
-		this.state.monospace = props.settings.monospace;
-		this.state.fontSize = props.settings.fontSize
-			?? ({ small: 12, large: 17 }[props.settings.textSize] || 14);
-		this.state.modeSymbols = props.settings.modeSymbols;
-		this.state.nickColors = props.settings.nickColors;
-		this.state.mentionColors = props.settings.mentionColors;
-		this.state.composerNick = props.settings.composerNick;
-		this.state.unreadCounts = props.settings.unreadCounts;
-		this.state.previews = props.settings.previews;
-		this.state.previewUploads = props.settings.previewUploads;
-		this.state.previewThirdParty = props.settings.previewThirdParty;
-		this.state.suggestAsYouType = props.settings.suggestAsYouType;
-		this.state.confirmLongMessages = props.settings.confirmLongMessages;
-		this.state.shareTyping = props.settings.shareTyping;
-		this.state.suggestAt = props.settings.suggestAt;
-		this.state.nickIgnoreChars = props.settings.nickIgnoreChars ?? DEFAULT_IGNORE_CHARS;
-		this.state.highlightWords = props.settings.highlightWords || "";
-		this.state.composerModes = props.settings.composerModes;
-		this.state.formatMessages = props.settings.formatMessages;
-		this.state.formatCode = props.settings.formatCode;
-		this.state.formatColors = props.settings.formatColors;
-		this.state.formatQuotes = props.settings.formatQuotes;
+		let s = props.settings;
+		this.state = {
+			...s,
+			fontSize: s.fontSize ?? ({ small: 12, large: 17 }[s.textSize] || 14),
+			nickIgnoreChars: s.nickIgnoreChars ?? DEFAULT_IGNORE_CHARS,
+			highlightWords: s.highlightWords || "",
+		};
 
 		this.handleInput = this.handleInput.bind(this);
 		this.handleSubmit = this.handleSubmit.bind(this);
@@ -64,272 +56,137 @@ export default class SettingsForm extends Component {
 		}
 	}
 
+	// A row with a switch. on: whether the setting is on (defaults differ
+	// per setting, so the caller decides); sub: indented under a master.
+	toggle(name, label, hint, { on, disabled = false, sub = false } = {}) {
+		if (on === undefined) {
+			on = this.state[name] !== false;
+		}
+		return html`
+			<label class="setting-row${sub ? " sub" : ""}${disabled ? " disabled" : ""}">
+				<span class="setting-text">
+					<span class="setting-label">${label}</span>
+					${hint ? html`<span class="setting-hint">${hint}</span>` : null}
+				</span>
+				<input type="checkbox" role="switch" class="switch" name=${name} checked=${on} disabled=${disabled}/>
+			</label>
+		`;
+	}
+
+	select(name, label, hint, options, value) {
+		return html`
+			<label class="setting-row">
+				<span class="setting-text">
+					<span class="setting-label">${label}</span>
+					${hint ? html`<span class="setting-hint">${hint}</span>` : null}
+				</span>
+				<select name=${name}>
+					${options.map(([v, text]) => html`<option value=${v} selected=${v === value}>${text}</option>`)}
+				</select>
+			</label>
+		`;
+	}
+
+	text(name, label, hint, placeholder, cls) {
+		return html`
+			<label class="setting-row setting-row-stacked">
+				<span class="setting-text">
+					<span class="setting-label">${label}</span>
+					${hint ? html`<span class="setting-hint">${hint}</span>` : null}
+				</span>
+				<input type="text" name=${name} value=${this.state[name]} placeholder=${placeholder} class=${cls}/>
+			</label>
+		`;
+	}
+
 	render() {
+		let st = this.state;
+		let formatOff = st.formatMessages === false;
+		let previewsOff = st.previews === false;
+
 		let protocolHandler = null;
 		if (this.props.showProtocolHandler) {
 			protocolHandler = html`
-				<div class="protocol-handler">
-					<div class="left">
-						Set Cirrus as your default IRC client for this browser.
-						IRC links will be automatically opened here.
-					</div>
-					<div class="right">
-						<button type="button" onClick=${() => this.registerProtocol()}>
-							Enable
-						</button>
-					</div>
+				<div class="setting-row">
+					<span class="setting-text">
+						<span class="setting-label">Default IRC client</span>
+						<span class="setting-hint">Open irc:// and ircs:// links with Cirrus in this browser.</span>
+					</span>
+					<button type="button" onClick=${() => this.registerProtocol()}>Enable</button>
 				</div>
-				<br/><br/>
 			`;
 		}
 
 		return html`
-			<form onInput=${this.handleInput} onSubmit=${this.handleSubmit}>
-				<label>
-					Theme:
-					<select name="theme">
-						<option value="auto" selected=${this.state.theme === "auto"}>Auto (follow system)</option>
-						<option value="light" selected=${this.state.theme === "light"}>Light</option>
-						<option value="dark" selected=${this.state.theme === "dark"}>Dark</option>
-						<option value="cloud" selected=${this.state.theme === "cloud"}>Cloud</option>
-						<option value="cloud-ash" selected=${this.state.theme === "cloud-ash"}>Cloud Ash</option>
-						<option value="cloud-dusk" selected=${this.state.theme === "cloud-dusk"}>Cloud Dusk</option>
-						<option value="cloud-emerald" selected=${this.state.theme === "cloud-emerald"}>Cloud Emerald</option>
-						<option value="cloud-orchid" selected=${this.state.theme === "cloud-orchid"}>Cloud Orchid</option>
-						<option value="cloud-rust" selected=${this.state.theme === "cloud-rust"}>Cloud Rust</option>
-						<option value="cloud-sand" selected=${this.state.theme === "cloud-sand"}>Cloud Sand</option>
-						<option value="cloud-tropic" selected=${this.state.theme === "cloud-tropic"}>Cloud Tropic</option>
-					</select>
+			<form class="settings-form" onInput=${this.handleInput} onSubmit=${this.handleSubmit}>
+				<h3 class="settings-section">Display</h3>
+				${this.select("theme", "Theme", null, THEMES, st.theme || "auto")}
+				${this.select("density", "Layout", "Compact: WeeChat-style columns. Extended: IRCCloud-style, with avatars.", [
+					["compact", "Compact"],
+					["extended", "Extended"],
+				], st.density === "extended" ? "extended" : "compact")}
+				<label class="setting-row">
+					<span class="setting-text">
+						<span class="setting-label">Text size</span>
+					</span>
+					<span class="font-size-setting">
+						<input type="range" name="fontSize" min="10" max="22" step="1" value=${st.fontSize}/>
+						<output>${st.fontSize}px</output>
+					</span>
 				</label>
-				<br/><br/>
+				${this.toggle("monospace", "Monospace font", "In the chat log.")}
 
-				<label>
-					<input
-						type="radio"
-						name="density"
-						value="compact"
-						checked=${this.state.density !== "extended"}
-					/>
-					Compact layout
-				</label>
-				<br/>
-				<label>
-					<input
-						type="radio"
-						name="density"
-						value="extended"
-						checked=${this.state.density === "extended"}
-					/>
-					Extended layout (avatars in messages and member list)
-				</label>
-				<br/><br/>
+				<h3 class="settings-section">Message layout</h3>
+				${this.select("timestamps", "Timestamps", "The extended layout always shows them on the right.", [
+					["right", "Right (IRCCloud)"],
+					["left", "Left (WeeChat)"],
+				], st.timestamps === "left" ? "left" : "right")}
+				${this.toggle("clock24", "24-hour clock", null)}
+				${this.toggle("secondsInTimestamps", "Show seconds", null, { on: st.secondsInTimestamps !== false })}
+				${this.toggle("modeSymbols", "Show usermode symbols", "@, +, etc. before nicks in messages and the member list.")}
+				${this.toggle("nickColors", "Colourise nicknames", null)}
+				${this.toggle("mentionColors", "Colourise mentions", "Nicks mentioned in messages take that person's colour.")}
+				${this.toggle("composerNick", "Show my nick next to the message box", null)}
+				${this.toggle("composerModes", "…with my user modes", "e.g. (+iw)", { disabled: st.composerNick === false, sub: true })}
 
-				<label>
-					Timestamps:
-					<select name="timestamps">
-						<option value="right" selected=${this.state.timestamps !== "left"}>Right (IRCCloud)</option>
-						<option value="left" selected=${this.state.timestamps === "left"}>Left (WeeChat)</option>
-					</select>
-				</label>
-				<div class="settings-hint">The extended layout always shows them on the right.</div>
-				<br/>
+				<h3 class="settings-section">Chat & embeds</h3>
+				${this.select("bufferEvents", "Joins, parts and nick changes", null, [
+					["fold", "Show, collapsed"],
+					["expand", "Show, expanded"],
+					["hide", "Hide"],
+				], st.bufferEvents || "fold")}
+				${this.toggle("shareTyping", "Share typing status", "Others' \"is typing…\" is only shown while you share yours.")}
+				${this.toggle("previews", "Show previews", null)}
+				${this.toggle("previewUploads", "Embed uploaded files", "Images, video and audio uploaded to the bouncer.", { disabled: previewsOff, sub: true })}
+				${this.toggle("previewThirdParty", "Embed 3rd party media", "May reveal your IP address to external site operators.", { on: st.previewThirdParty === true, disabled: previewsOff, sub: true })}
+				${this.toggle("formatMessages", "Format messages", null)}
+				${this.toggle("formatColors", "Format colours", "Colours, bold, italic and underline.", { disabled: formatOff, sub: true })}
+				${this.toggle("formatCode", "Format code", "`print('hello world')` and ```multi-line snippets```", { disabled: formatOff, sub: true })}
+				${this.toggle("formatQuotes", "Format quoted text", "> The quick brown fox jumped over the lazy dog", { disabled: formatOff, sub: true })}
 
-				<label class="font-size-setting">
-					Text size:
-					<input
-						type="range"
-						name="fontSize"
-						min="10"
-						max="22"
-						step="1"
-						value=${this.state.fontSize}
-					/>
-					<output>${this.state.fontSize}px</output>
-				</label>
-				<br/><br/>
+				<h3 class="settings-section">Composing</h3>
+				${this.toggle("confirmLongMessages", "Ask to send text snippets", "Prompt before sending more than 3 IRC lines; offers to upload them as a text file.")}
+				${this.toggle("suggestAsYouType", "Suggest nicknames as you type", null)}
+				${this.toggle("suggestAt", "Suggest nicknames after @", "TheLounge style: @ru → rui")}
+				${this.text("nickIgnoreChars", "Ignore when matching nicks", "Typing \"rui\" also finds _rui_, [rui] and rui|away. Also used by Tab.", "", "settings-short")}
+				${this.toggle("sendUnknownCommands", "Send unknown /commands to the server", "e.g. /ns identify …", { on: st.sendUnknownCommands === true })}
 
-				<label>
-					<input type="checkbox" name="monospace" checked=${this.state.monospace !== false}/>
-					Monospace font in chat
-				</label>
-				<br/>
-				<label>
-					<input type="checkbox" name="nickColors" checked=${this.state.nickColors !== false}/>
-					Colourise nicknames
-				</label>
-				<br/>
-				<label>
-					<input type="checkbox" name="mentionColors" checked=${this.state.mentionColors !== false}/>
-					Colourise mentions of nicknames in messages
-				</label>
-				<br/><br/>
-				<label>
-					<input type="checkbox" name="composerNick" checked=${this.state.composerNick !== false}/>
-					Show my nick next to the message box
-				</label>
-				<div class="settings-suboptions">
-					<label>
-						<input type="checkbox" name="composerModes" checked=${this.state.composerModes !== false} disabled=${this.state.composerNick === false}/>
-						…with my user modes, e.g. (+iw)
-					</label>
+				<h3 class="settings-section">Notifications</h3>
+				${this.text("highlightWords", "Highlight words", "Besides your nick. Separate with commas or spaces; whole words, any case.", "e.g. pegasus, ptirc")}
+				${this.toggle("notifyAll", "Notify on all channel messages", "Default for conversations; each one can override it from its header.", { on: st.notifyAll === true })}
+				${this.toggle("unreadCounts", "Show unread message indicators", "Unread counts in the channel list; mentions always show.")}
+				${this.toggle("muteAll", "Mute notifications", "No notifications at all, whatever each conversation is set to.", { on: st.muteAll === true })}
+
+				${protocolHandler ? html`<h3 class="settings-section">This browser</h3>${protocolHandler}` : null}
+
+				<div class="settings-buttons">
+					<button type="button" class="danger" onClick=${() => this.props.onDisconnect()}>
+						Disconnect
+					</button>
+					<button>
+						Close
+					</button>
 				</div>
-				<br/>
-				<label>
-					Highlight words:
-					<input
-						type="text"
-						name="highlightWords"
-						value=${this.state.highlightWords}
-						placeholder="e.g. pegasus, ptirc"
-					/>
-				</label>
-				<div class="settings-hint">Besides your nick. Separate with commas or spaces; whole words, any case.</div>
-				<br/>
-				<label>
-					<input type="checkbox" name="unreadCounts" checked=${this.state.unreadCounts !== false}/>
-					Show unread message counts in the channel list
-				</label>
-				<br/><br/>
-				<label>
-					<input type="checkbox" name="previews" checked=${this.state.previews !== false}/>
-					Show previews
-				</label>
-				<div class="settings-suboptions">
-					<label>
-						<input type="checkbox" name="previewUploads" checked=${this.state.previewUploads !== false} disabled=${this.state.previews === false}/>
-						Files uploaded to the bouncer (images, video, audio)
-					</label>
-					<br/>
-					<label>
-						<input type="checkbox" name="previewThirdParty" checked=${this.state.previewThirdParty === true} disabled=${this.state.previews === false}/>
-						Images, video and audio from other sites
-					</label>
-					<div class="settings-hint">Loading media from other sites reveals your IP address to them.</div>
-				</div>
-				<br/><br/>
-				<label>
-					<input type="checkbox" name="confirmLongMessages" checked=${this.state.confirmLongMessages !== false}/>
-					Ask before sending messages longer than 3 IRC lines
-				</label>
-				<div class="settings-hint">Offers to upload them as a text file instead, when the bouncer supports uploads.</div>
-				<br/>
-				<label>
-					<input type="checkbox" name="shareTyping" checked=${this.state.shareTyping !== false}/>
-					Share my typing status
-				</label>
-				<div class="settings-hint">Others' "is typing…" is only shown while you share yours.</div>
-				<br/>
-				<div>Suggest nicknames:</div>
-				<div class="settings-suboptions">
-					<label>
-						<input type="checkbox" name="suggestAsYouType" checked=${this.state.suggestAsYouType !== false}/>
-						As you type
-					</label>
-					<br/>
-					<label>
-						<input type="checkbox" name="suggestAt" checked=${this.state.suggestAt !== false}/>
-						When prefixing with @
-					</label>
-					<br/>
-					<label>
-						Ignore these characters when matching:
-						<input type="text" name="nickIgnoreChars" value=${this.state.nickIgnoreChars} class="settings-short"/>
-					</label>
-					<div class="settings-hint">Typing "rui" also finds _rui_, [rui] and rui|away. Also used by Tab completion.</div>
-				</div>
-				<br/>
-				<label>
-					<input type="checkbox" name="modeSymbols" checked=${this.state.modeSymbols !== false}/>
-					Show mode symbols (@, +) in the member list
-				</label>
-				<br/><br/>
-
-				<label>
-					<input type="checkbox" name="formatMessages" checked=${this.state.formatMessages !== false}/>
-					Format messages
-				</label>
-				<div class="settings-suboptions">
-					<label>
-						<input type="checkbox" name="formatColors" checked=${this.state.formatColors !== false} disabled=${this.state.formatMessages === false}/>
-						Colours, bold, italic and underline
-					</label>
-					<br/>
-					<label>
-						<input type="checkbox" name="formatCode" checked=${this.state.formatCode !== false} disabled=${this.state.formatMessages === false}/>
-						\`Inline code\` and \`\`\`code blocks\`\`\`
-					</label>
-					<br/>
-					<label>
-						<input type="checkbox" name="formatQuotes" checked=${this.state.formatQuotes !== false} disabled=${this.state.formatMessages === false}/>
-						Quoted text (lines starting with ${"\"> \""})
-					</label>
-				</div>
-				<br/>
-
-				<label>
-					<input
-						type="checkbox"
-						name="secondsInTimestamps"
-						checked=${this.state.secondsInTimestamps}
-					/>
-					Show seconds in time indicator
-				</label>
-				<br/>
-				<label>
-					<input type="checkbox" name="clock24" checked=${this.state.clock24 !== false}/>
-					24-hour clock
-				</label>
-				<br/><br/>
-
-				<label>
-					<input
-						type="radio"
-						name="bufferEvents"
-						value="fold"
-						checked=${this.state.bufferEvents === "fold"}
-					/>
-					Show and fold chat events
-				</label>
-				<br/>
-				<label>
-					<input
-						type="radio"
-						name="bufferEvents"
-						value="expand"
-						checked=${this.state.bufferEvents === "expand"}
-					/>
-					Show and expand chat events
-				</label>
-				<br/>
-				<label>
-					<input
-						type="radio"
-						name="bufferEvents"
-						value="hide"
-						checked=${this.state.bufferEvents === "hide"}
-					/>
-					Hide chat events
-				</label>
-				<br/><br/>
-
-				<label>
-					<input
-						type="checkbox"
-						name="sendUnknownCommands"
-						checked=${this.state.sendUnknownCommands}
-					/>
-					Send unrecognized "/commands" to the server as-is (e.g. "/ns identify ...")
-				</label>
-				<br/><br/>
-
-				${protocolHandler}
-
-				<button type="button" class="danger" onClick=${() => this.props.onDisconnect()}>
-					Disconnect
-				</button>
-				<button>
-					Close
-				</button>
 			</form>
 		`;
 	}

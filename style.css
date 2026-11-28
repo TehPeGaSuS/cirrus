@@ -855,6 +855,8 @@ details summary[role="button"] {
 
 .dialog {
 	position: fixed;
+	/* Above the phone drawers and their menu buttons (z-index 1000). */
+	z-index: 2000;
 	top: 0;
 	left: 0;
 	right: 0;
@@ -2113,5 +2115,131 @@ html:root #buffer-header:not(:has(.description)) .title {
 	}
 	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline.event .timestamp {
 		text-indent: 0;
+	}
+}
+
+html[data-no-mode-symbols] #buffer .nick-with-mode .membership {
+	display: none;
+}
+
+/* Settings (components/settings-form.js), IRCCloud-style rows. */
+.settings-form .settings-section {
+	margin: 18px 0 4px;
+	font-size: 0.8rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--gray);
+}
+.settings-form .settings-section:first-child {
+	margin-top: 0;
+}
+.settings-form .setting-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	min-height: 44px;
+	padding: 8px 0;
+	border-bottom: 1px solid color-mix(in srgb, var(--main-color) 10%, transparent);
+	font-weight: 400;
+}
+.settings-form .setting-row.sub {
+	padding-left: 18px;
+}
+.settings-form .setting-row.disabled {
+	opacity: 0.5;
+}
+.settings-form .setting-row-stacked {
+	flex-wrap: wrap;
+}
+.settings-form .setting-row-stacked input[type="text"] {
+	flex: 1 1 100%;
+}
+.settings-form .setting-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+.settings-form .setting-label {
+	color: var(--main-color);
+}
+.settings-form .setting-hint {
+	font-size: 0.82em;
+	color: var(--gray);
+}
+.settings-form .setting-row select {
+	flex: 0 0 auto;
+	max-width: 55%;
+	margin: 0;
+}
+.settings-form .font-size-setting {
+	flex: 0 1 260px;
+}
+.settings-form .settings-short {
+	max-width: 12em;
+}
+.settings-form .settings-buttons {
+	display: flex;
+	justify-content: space-between;
+	gap: 10px;
+	margin-top: 18px;
+}
+/* Switches: a checkbox drawn as a toggle. */
+.settings-form input.switch {
+	appearance: none;
+	flex: 0 0 auto;
+	position: relative;
+	width: 40px;
+	height: 22px;
+	margin: 0;
+	border-radius: 11px;
+	background: color-mix(in srgb, var(--main-color) 25%, transparent);
+	cursor: pointer;
+	transition: background 0.15s;
+}
+.settings-form input.switch::after {
+	content: "";
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: #ffffff;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+	transition: transform 0.15s;
+}
+.settings-form input.switch:checked {
+	background: var(--button-background);
+}
+.settings-form input.switch:checked::after {
+	transform: translateX(18px);
+}
+.settings-form input.switch:focus-visible {
+	outline: 2px solid var(--button-background);
+	outline-offset: 2px;
+}
+.settings-form input.switch:disabled {
+	cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+	.settings-form input.switch, .settings-form input.switch::after {
+		transition: none;
+	}
+}
+
+/* Phones: dialogs take the whole screen, like a settings page. */
+@media (max-width: 640px) {
+	.dialog .dialog-body {
+		box-sizing: border-box;
+		width: 100%;
+		max-width: none;
+		height: 100%;
+		max-height: none;
+		margin: 0;
+		border-radius: 0;
+		overflow-y: auto;
 	}
 }
