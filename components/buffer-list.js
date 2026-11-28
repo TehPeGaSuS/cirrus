@@ -36,6 +36,9 @@ function BufferItem(props) {
 	if (props.muted) {
 		classes.push("muted");
 	}
+	if (props.hideCount) {
+		classes.push("no-count");
+	}
 	if (props.buffer.unread !== Unread.NONE) {
 		classes.push("unread-" + props.buffer.unread);
 	}
@@ -101,6 +104,7 @@ function NetworkGroup(props) {
 			onClose=${() => props.onBufferClose(buf)}
 			active=${props.activeBuffer === buf.id}
 			muted=${props.isMuted && props.isMuted(buf)}
+			hideCount=${props.hideCount && props.hideCount(buf)}
 		/>
 	`);
 
@@ -159,6 +163,7 @@ export default function BufferList(props) {
 				onBufferClose=${props.onBufferClose}
 				onToggleCollapse=${props.onToggleNetworkCollapse}
 				isMuted=${props.isMuted}
+				hideCount=${props.hideCount}
 			/>
 		`;
 	});

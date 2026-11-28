@@ -17,6 +17,7 @@ import AuthForm from "./auth-form.js";
 import RegisterForm from "./register-form.js";
 import VerifyForm from "./verify-form.js";
 import SettingsForm from "./settings-form.js";
+import BufferSettingsForm from "./buffer-settings-form.js";
 import SwitcherForm from "./switcher-form.js";
 import Composer from "./composer.js";
 import ScrollManager from "./scroll-manager.js";
@@ -92,7 +93,10 @@ function chatFontSize(settings) {
 
 // Display settings live as attributes on <html> so CSS can react without
 // re-rendering the (memoized) message list.
-function applyDisplay(settings) {
+// settings: the active conversation's effective settings; global: the
+// global ones, for things that aren't per conversation (unread counts in the
+// channel list show every conversation, so they use per-item classes).
+function applyDisplay(settings, global = settings) {
 	let root = document.documentElement;
 	let attrs = {
 		"data-density": settings.density === "extended" ? "extended" : null,
@@ -105,7 +109,7 @@ function applyDisplay(settings) {
 		"data-no-mention-colors": settings.mentionColors === false ? "" : null,
 		"data-no-composer-nick": settings.composerNick === false ? "" : null,
 		"data-no-composer-modes": settings.composerModes === false ? "" : null,
-		"data-no-unread-counts": settings.unreadCounts === false ? "" : null,
+		"data-no-unread-counts": global.unreadCounts === false ? "" : null,
 		// "Format messages" is the master switch over each formatting option.
 		"data-no-format-code": settings.formatMessages === false || settings.formatCode === false ? "" : null,
 		"data-no-format-quotes": settings.formatMessages === false || settings.formatQuotes === false ? "" : null,
@@ -343,7 +347,20 @@ export default class App extends Component {
 			this.state.settings.theme = "auto";
 		}
 		this.state.collapsedNetworks = new Set(store.collapsedNetworks.load() || []);
-		this.state.notifyLevels = store.notifyLevels.load() || {};
+		this.state.bufferSettings = store.bufferSettings.load();
+		if (!this.state.bufferSettings) {
+			// Migrate the old per-conversation Notify levels.
+			let levels = store.notifyLevels.load() || {};
+			let map = { all: { notifyAll: true }, mute: { muteAll: true }, mentions: { notifyAll: false } };
+			this.state.bufferSettings = {};
+			for (let [key, level] of Object.entries(levels)) {
+				if (map[level]) {
+					this.state.bufferSettings[key] = map[level];
+				}
+			}
+			store.bufferSettings.put(this.state.bufferSettings);
+			store.notifyLevels.put(null);
+		}
 		// Who is typing where (IRCv3 +typing): { "<serverID>/<buffer>": { nick: expiresAt } }
 		this.state.typing = {};
 		applyTheme(this.state.settings.theme);
@@ -874,7 +891,7 @@ export default class App extends Component {
 
 	sendTyping(state) {
 		let buf = this.state.buffers.get(this.state.activeBuffer);
-		if (!buf || buf.type === BufferType.SERVER || this.state.settings.shareTyping === false) {
+		if (!buf || buf.type === BufferType.SERVER || this.effectiveSettings(buf.server, buf.name).shareTyping === false) {
 			return;
 		}
 		let client = this.clients.get(buf.server);
@@ -885,11 +902,8 @@ export default class App extends Component {
 	}
 
 	activeTypingNicks() {
-		if (this.state.settings.shareTyping === false) {
-			return [];
-		}
 		let buf = this.state.buffers.get(this.state.activeBuffer);
-		if (!buf) {
+		if (!buf || this.effectiveSettings(buf.server, buf.name).shareTyping === false) {
 			return [];
 		}
 		let entry = this.state.typing[this.typingKey(buf.server, buf.name)] || {};
@@ -906,30 +920,37 @@ export default class App extends Component {
 		return net + "/" + bufName.toLowerCase();
 	}
 
-	// The level set on this conversation ("mentions", "all", "mute"), or
-	// "default" to follow the global "Notify on all channel messages".
-	getExplicitNotifyLevel(serverID, bufName) {
-		return this.state.notifyLevels[this.notifyKey(serverID, bufName)] || "default";
+	// Settings for one conversation: the global settings with that
+	// conversation's "Display options" overrides on top.
+	effectiveSettings(serverID, bufName) {
+		let overrides = bufName ? this.state.bufferSettings[this.notifyKey(serverID, bufName)] : null;
+		return overrides ? { ...this.state.settings, ...overrides } : this.state.settings;
 	}
 
-	getNotifyLevel(serverID, bufName) {
-		let level = this.getExplicitNotifyLevel(serverID, bufName);
-		if (level === "default") {
-			return this.state.settings.notifyAll === true ? "all" : "mentions";
-		}
-		return level;
+	activeSettings() {
+		let buf = this.state.buffers.get(this.state.activeBuffer);
+		return buf ? this.effectiveSettings(buf.server, buf.name) : this.state.settings;
 	}
 
-	setNotifyLevel(serverID, bufName, level) {
-		let notifyLevels = { ...this.state.notifyLevels };
+	setBufferSettings(serverID, bufName, overrides) {
+		let bufferSettings = { ...this.state.bufferSettings };
 		let key = this.notifyKey(serverID, bufName);
-		if (level === "default") {
-			delete notifyLevels[key];
+		if (overrides && Object.keys(overrides).length > 0) {
+			bufferSettings[key] = overrides;
 		} else {
-			notifyLevels[key] = level;
+			delete bufferSettings[key];
 		}
-		store.notifyLevels.put(notifyLevels);
-		this.setState({ notifyLevels });
+		store.bufferSettings.put(bufferSettings);
+		this.setState({ bufferSettings });
+	}
+
+	// "mentions", "all" or "mute", from the conversation's effective settings.
+	getNotifyLevel(serverID, bufName) {
+		let settings = this.effectiveSettings(serverID, bufName);
+		if (settings.muteAll === true) {
+			return "mute";
+		}
+		return settings.notifyAll === true ? "all" : "mentions";
 	}
 
 	// Extra highlight words from Settings (comma or space separated),
@@ -995,7 +1016,7 @@ export default class App extends Component {
 			let notifyLevel = this.getNotifyLevel(serverID, bufName);
 			let notify = msgUnread === Unread.HIGHLIGHT
 				|| (notifyLevel === "all" && msgUnread === Unread.MESSAGE);
-			if (notifyLevel === "mute" || this.state.settings.muteAll === true) {
+			if (notifyLevel === "mute") {
 				notify = false;
 			}
 			if (!kind) {
@@ -2413,6 +2434,7 @@ export default class App extends Component {
 		this.setState({ settings });
 		applyTheme(settings.theme);
 		applyDisplay(settings);
+		this.lastDisplay = null;
 	}
 
 	handleThemeSwitcherChange(theme) {
@@ -2490,6 +2512,17 @@ export default class App extends Component {
 		}
 
 		this.switchBuffer(buf.id);
+	}
+
+	// Keep the <html> display attributes in step with the active
+	// conversation's effective settings (per-conversation overrides).
+	componentDidUpdate() {
+		let active = this.activeSettings();
+		if (active !== this.lastDisplay || this.state.settings !== this.lastGlobal) {
+			this.lastDisplay = active;
+			this.lastGlobal = this.state.settings;
+			applyDisplay(active, this.state.settings);
+		}
 	}
 
 	componentDidMount() {
@@ -2573,9 +2606,8 @@ export default class App extends Component {
 						onAddNetwork=${this.handleAddNetworkClick}
 						onManageNetwork=${() => this.handleManageNetworkClick(activeBuffer.server)}
 						onOpenSettings=${this.handleOpenSettingsClick}
-						notifyLevel=${this.getExplicitNotifyLevel(activeBuffer.server, activeBuffer.name)}
-						notifyDefault=${this.state.settings.notifyAll === true ? "all messages" : "mentions"}
-						onNotifyLevelChange=${(level) => this.setNotifyLevel(activeBuffer.server, activeBuffer.name, level)}
+						onDisplayOptions=${() => this.openDialog("display-options", { server: activeBuffer.server, name: activeBuffer.name })}
+						hasDisplayOverrides=${Boolean(this.state.bufferSettings[this.notifyKey(activeBuffer.server, activeBuffer.name)])}
 					/>
 				</section>
 			`;
@@ -2719,6 +2751,26 @@ export default class App extends Component {
 				</>
 			`;
 			break;
+		case "display-options":
+			dialog = html`
+				<${Dialog} title="Display options" onDismiss=${this.dismissDialog}>
+					<${BufferSettingsForm}
+						name=${dialogData.name}
+						effective=${this.effectiveSettings(dialogData.server, dialogData.name)}
+						global=${this.state.settings}
+						onSave=${(overrides) => {
+							this.setBufferSettings(dialogData.server, dialogData.name, overrides);
+							this.dismissDialog();
+						}}
+						onReset=${() => {
+							this.setBufferSettings(dialogData.server, dialogData.name, null);
+							this.dismissDialog();
+						}}
+						onClose=${this.dismissDialog}
+					/>
+				</>
+			`;
+			break;
 		case "switch":
 			dialog = html`
 				<${Dialog} title="Switch to a channel or user" onDismiss=${this.dismissDialog}>
@@ -2797,6 +2849,7 @@ export default class App extends Component {
 					onBufferClose=${this.handleBufferListClose}
 					onToggleNetworkCollapse=${this.handleToggleNetworkCollapse}
 					isMuted=${(buf) => this.getNotifyLevel(buf.server, buf.name) === "mute"}
+					hideCount=${(buf) => this.effectiveSettings(buf.server, buf.name).unreadCounts === false}
 					showAddNetwork=${this.hasBouncerServer()}
 					onAddNetwork=${this.handleAddNetworkClick}
 				/>
@@ -2843,7 +2896,7 @@ export default class App extends Component {
 				maxLen=${privmsgMaxLen}
 				nick=${activeClient ? activeClient.nick : null}
 				matchNicks=${(prefix) => this.matchMemberNicks(prefix)}
-				suggestAsYouType=${this.state.settings.suggestAsYouType !== false}
+				suggestAsYouType=${this.activeSettings().suggestAsYouType !== false}
 				suggestAt=${this.state.settings.suggestAt !== false}
 				confirmLongMessages=${this.state.settings.confirmLongMessages !== false}
 				onTyping=${(state) => this.sendTyping(state)}
@@ -2856,7 +2909,7 @@ export default class App extends Component {
 		`;
 
 		return html`
-			<${SettingsContext.Provider} value=${this.state.settings}>
+			<${SettingsContext.Provider} value=${this.activeSettings()}>
 				${app}
 			</>
 		`;

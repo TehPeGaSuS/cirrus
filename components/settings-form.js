@@ -175,9 +175,9 @@ export default class SettingsForm extends Component {
 
 				<h3 class="settings-section">Notifications</h3>
 				${this.text("highlightWords", "Highlight words", "Besides your nick. Separate with commas or spaces; whole words, any case.", "e.g. pegasus, ptirc")}
-				${this.toggle("notifyAll", "Notify on all channel messages", "Default for conversations; each one can override it from its header.", { on: st.notifyAll === true })}
+				${this.toggle("notifyAll", "Notify on all channel messages", "Default for conversations; each one can override it in its Display options.", { on: st.notifyAll === true })}
 				${this.toggle("unreadCounts", "Show unread message indicators", "Unread counts in the channel list; mentions always show.")}
-				${this.toggle("muteAll", "Mute notifications", "No notifications at all, whatever each conversation is set to.", { on: st.muteAll === true })}
+				${this.toggle("muteAll", "Mute notifications", "Default for conversations; each one can override it in its Display options.", { on: st.muteAll === true })}
 
 				${protocolHandler ? html`<h3 class="settings-section">This browser</h3>${protocolHandler}` : null}
 

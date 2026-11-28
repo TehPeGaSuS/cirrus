@@ -2345,3 +2345,17 @@ html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-ran
 #member-list .member-group .membership {
 	display: none;
 }
+
+#buffer-list li.no-count:not(.unread-highlight) .unread-badge {
+	display: none;
+}
+/* A dot on "Display options" when this conversation has overrides. */
+#buffer-header .actions button.has-overrides::after {
+	content: " •";
+	color: var(--button-background);
+}
+.settings-form button.secondary {
+	color: var(--main-color);
+	background: transparent;
+	border: 1px solid var(--sidebar-background);
+}

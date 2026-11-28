@@ -30,8 +30,12 @@ export const naggedProtocolHandler = new Item("naggedProtocolHandler");
 export const settings = new Item("settings");
 export const collapsedNetworks = new Item("collapsedNetworks");
 // Per-buffer notification level ("all" or "mute"; absent = mentions), keyed
-// by notifyKey() in components/app.js.
+// by notifyKey() in components/app.js. Superseded by bufferSettings; only
+// read once to migrate.
 export const notifyLevels = new Item("notifyLevels");
+// Per-conversation setting overrides ("Display options"), keyed like
+// notifyLevels: { "<network>/<buffer>": { notifyAll: true, ... } }.
+export const bufferSettings = new Item("bufferSettings");
 
 export class Buffer {
 	raw = new Item("buffers");

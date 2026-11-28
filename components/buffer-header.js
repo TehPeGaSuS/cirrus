@@ -155,21 +155,14 @@ export default function BufferHeader(props) {
 	`;
 
 	let description = null, actions = [];
-	// Per-buffer notifications: mentions (default), all messages or mute.
-	let notifySelect = html`
-		<select
-			key="notify"
-			class="notify-select"
-			title="Notifications for this conversation"
-			aria-label="Notifications for this conversation"
-			value=${props.notifyLevel || "default"}
-			onChange=${(event) => props.onNotifyLevelChange(event.target.value)}
-		>
-			<option value="default">Notify: default (${props.notifyDefault || "mentions"})</option>
-			<option value="mentions">Notify: mentions</option>
-			<option value="all">Notify: all messages</option>
-			<option value="mute">Mute</option>
-		</select>
+	// Per-conversation display options (notifications, events, embeds...).
+	let displayOptionsButton = html`
+		<button
+			key="display-options"
+			class=${props.hasDisplayOverrides ? "has-overrides" : ""}
+			title="Display options for this conversation"
+			onClick=${props.onDisplayOptions}
+		>Display options</button>
 	`;
 
 	switch (props.buffer.type) {
@@ -288,7 +281,7 @@ export default function BufferHeader(props) {
 				>Close</button>
 			`);
 		}
-		actions.push(notifySelect);
+		actions.push(displayOptionsButton);
 		actions.push(settingsButton);
 		break;
 	case BufferType.NICK:
@@ -352,7 +345,7 @@ export default function BufferHeader(props) {
 				onClick=${props.onClose}
 			>Close</button>
 		`);
-		actions.push(notifySelect);
+		actions.push(displayOptionsButton);
 		actions.push(settingsButton);
 		break;
 	}
