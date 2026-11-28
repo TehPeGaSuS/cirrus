@@ -92,6 +92,16 @@ function sortMembers(a, b) {
 	return nickA.localeCompare(nickB);
 }
 
+// Membership ranks, highest first; "" is everyone else.
+const RANKS = [
+	{ prefix: "~", name: "owner", label: "Owners" },
+	{ prefix: "&", name: "admin", label: "Admins" },
+	{ prefix: "@", name: "operator", label: "Ops" },
+	{ prefix: "%", name: "halfop", label: "Halfops" },
+	{ prefix: "+", name: "voice", label: "Voiced" },
+	{ prefix: "", name: "member", label: "Members" },
+];
+
 export default class MemberList extends Component {
 	shouldComponentUpdate(nextProps) {
 		return this.props.members !== nextProps.members
@@ -99,19 +109,38 @@ export default class MemberList extends Component {
 	}
 
 	render() {
+		let item = ([nick, membership]) => html`
+			<${MemberItem}
+				key=${nick}
+				nick=${nick}
+				membership=${membership}
+				user=${this.props.users.get(nick)}
+				bouncerNetwork=${this.props.bouncerNetwork}
+				onClick=${() => this.props.onNickClick(nick)}
+			/>
+		`;
+		let sorted = Array.from(this.props.members).sort(sortMembers);
+
+		// Grouped by highest rank, IRCCloud style: a coloured band per
+		// group with "OPS   @ 3" headers. The flat list stays available.
+		let groups = new Map(RANKS.map((rank) => [rank.prefix, []]));
+		for (let entry of sorted) {
+			let prefix = entry[1] ? entry[1][0] : "";
+			(groups.get(prefix) || groups.get("")).push(entry);
+		}
+		let grouped = RANKS.filter((rank) => groups.get(rank.prefix).length > 0).map((rank) => html`
+			<li class="member-group" data-rank=${rank.name} key=${"group-" + rank.name}>
+				<div class="member-group-header">
+					<span>${rank.label}</span>
+					<span>${rank.prefix ? rank.prefix + " " : ""}${groups.get(rank.prefix).length}</span>
+				</div>
+				<ul>${groups.get(rank.prefix).map(item)}</ul>
+			</li>
+		`);
+
 		return html`
-			<ul>
-				${Array.from(this.props.members).sort(sortMembers).map(([nick, membership]) => html`
-					<${MemberItem}
-						key=${nick}
-						nick=${nick}
-						membership=${membership}
-						user=${this.props.users.get(nick)}
-						bouncerNetwork=${this.props.bouncerNetwork}
-						onClick=${() => this.props.onNickClick(nick)}
-					/>
-				`)}
-			</ul>
+			<ul class="member-list-flat">${sorted.map(item)}</ul>
+			<ul class="member-list-grouped">${grouped}</ul>
 		`;
 	}
 }

@@ -2281,3 +2281,48 @@ html[data-density="extended"][data-realnames] #buffer .realname {
 	content: "› ";
 	color: var(--gray);
 }
+
+/* Member list grouped by rank (components/member-list.js), with headers
+ * in the rank colour. Both versions are rendered; CSS shows one. */
+#member-list .member-list-grouped {
+	display: block;
+}
+#member-list .member-list-flat,
+html[data-flat-members] #member-list .member-list-grouped {
+	display: none;
+}
+html[data-flat-members] #member-list .member-list-flat {
+	display: block;
+}
+#member-list .member-list-grouped,
+#member-list .member-list-grouped ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+#member-list .member-list-grouped ul {
+	overflow: visible;
+}
+#member-list .member-group {
+	--rank: var(--gray);
+}
+#member-list .member-group[data-rank="owner"] { --rank: #e7aa00; }
+#member-list .member-group[data-rank="admin"] { --rank: #a855f7; }
+#member-list .member-group[data-rank="operator"] { --rank: #e0453a; }
+#member-list .member-group[data-rank="halfop"] { --rank: #e07a1f; }
+#member-list .member-group[data-rank="voice"] { --rank: #38b000; }
+#member-list .member-group-header {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 8px 12px 4px;
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: color-mix(in srgb, var(--rank) 70%, var(--main-color));
+}
+/* The group header already shows the symbol. */
+#member-list .member-group .membership {
+	display: none;
+}

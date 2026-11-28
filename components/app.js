@@ -98,6 +98,7 @@ function applyDisplay(settings) {
 		"data-density": settings.density === "extended" ? "extended" : null,
 		"data-timestamps": settings.timestamps === "left" ? null : "right",
 		"data-realnames": settings.showRealnames === true ? "" : null,
+		"data-flat-members": settings.groupMembers === false ? "" : null,
 		"data-proportional": settings.monospace === false ? "" : null,
 		"data-no-mode-symbols": settings.modeSymbols === false ? "" : null,
 		"data-no-nick-colors": settings.nickColors === false ? "" : null,
