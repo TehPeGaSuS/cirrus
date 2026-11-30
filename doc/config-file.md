@@ -48,3 +48,29 @@ The `oauth2` object configures OAuth 2.0 authentication.
 - `scope` (string): OAuth 2.0 scope.
 
 [browser's web console]: https://firefox-source-docs.mozilla.org/devtools-user/web_console/index.html
+
+## User list menu
+
+Clicking a nick in the user list opens a menu: Private message, Whois,
+Mention, Ignore/Unignore. Channel ops also get Give/Remove op, halfop and
+voice, Kick, Ban and Kick + ban (halfops: voice, kick and ban).
+
+Ignore is client-side and stored in the browser: it hides PRIVMSG, NOTICE,
+TAGMSG and INVITE from matching users. `/ignore nick` or
+`/ignore *!*@host` adds one, `/unignore` removes one, and `/ignore` alone opens
+Settings, which lists them under "Ignored users". A bare nick means
+`nick!*@*`.
+
+- `banMask`: the mask set by Ban, Kick + ban, `/ban`, `/quiet` and `/unban`
+  given a nick (KiwiIRC `default_ban_mask` style). `%n` nick, `%i` ident,
+  `%h` host, `%a` account (`*` when not logged in), `%%` a literal `%`.
+  Default `*!%i@%h`. Examples: `*!*@%h` (any ident on that host),
+  `~account:%a` (UnrealIRCd account extban; bans every logged-in user if the target has no account, so only use it for registered users). Passing a full mask to `/ban`
+  uses it as is.
+- `kickReason`: reason sent with Kick and Kick + ban. Empty (default) sends
+  none.
+
+```json
+"banMask": "*!*@%h",
+"kickReason": "Bye"
+```

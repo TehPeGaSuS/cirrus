@@ -1,5 +1,7 @@
 import * as irc from "../lib/irc.js";
 import splitMessage from "../lib/split.js";
+import { matchesMask, normalizeIgnoreMask } from "../lib/usermask.js";
+import { getBanMask } from "../commands.js";
 import matchNicks, { DEFAULT_IGNORE_CHARS } from "../lib/nickmatch.js";
 import Client from "../lib/client.js";
 import * as oauth2 from "../lib/oauth2.js";
@@ -336,6 +338,8 @@ export default class App extends Component {
 		this.handleSettingsDisconnect = this.handleSettingsDisconnect.bind(this);
 		this.handleSwitchSubmit = this.handleSwitchSubmit.bind(this);
 		this.handleWindowFocus = this.handleWindowFocus.bind(this);
+		this.handleMemberAction = this.handleMemberAction.bind(this);
+		this.removeIgnore = this.removeIgnore.bind(this);
 		this.handleWindowHashChange = this.handleWindowHashChange.bind(this);
 
 		this.state.settings = {
@@ -346,6 +350,7 @@ export default class App extends Component {
 			// The Discord-ish theme was removed from this fork.
 			this.state.settings.theme = "auto";
 		}
+		this.state.ignores = store.ignores.load() || [];
 		this.state.collapsedNetworks = new Set(store.collapsedNetworks.load() || []);
 		this.state.bufferSettings = store.bufferSettings.load();
 		if (!this.state.bufferSettings) {
@@ -1410,6 +1415,10 @@ export default class App extends Component {
 			return; // Handled by the caller
 		}
 
+		if (this.isIgnoredMessage(client, msg)) {
+			return;
+		}
+
 		let destBuffers = this.routeMessage(serverID, msg);
 
 		this.setState((state) => State.handleMessage(state, msg, serverID, client));
@@ -1810,6 +1819,105 @@ export default class App extends Component {
 
 	handleNickClick(nick) {
 		this.open(nick);
+	}
+
+	isIgnoredMessage(client, msg) {
+		if (this.state.ignores.length === 0 || !msg.prefix || !msg.prefix.user) {
+			return false;
+		}
+		switch (msg.command) {
+		case "PRIVMSG":
+		case "NOTICE":
+		case "TAGMSG":
+		case "INVITE":
+			break;
+		default:
+			return false;
+		}
+		if (client.isMyNick(msg.prefix.name)) {
+			return false;
+		}
+		return this.state.ignores.some((mask) => matchesMask(mask, msg.prefix));
+	}
+
+	addIgnore(mask) {
+		let normalized = normalizeIgnoreMask(mask);
+		if (this.state.ignores.some((m) => m.toLowerCase() === normalized.toLowerCase())) {
+			return;
+		}
+		let ignores = [...this.state.ignores, normalized];
+		store.ignores.put(ignores);
+		this.setState({ ignores });
+	}
+
+	removeIgnore(mask) {
+		let normalized = normalizeIgnoreMask(mask).toLowerCase();
+		let ignores = this.state.ignores.filter((m) => m.toLowerCase() !== normalized);
+		if (ignores.length === this.state.ignores.length) {
+			this.showError(`"${mask}" is not ignored`);
+			return;
+		}
+		store.ignores.put(ignores.length > 0 ? ignores : null);
+		this.setState({ ignores });
+	}
+
+	isNickIgnored(nick) {
+		let mask = normalizeIgnoreMask(nick).toLowerCase();
+		return this.state.ignores.some((m) => m.toLowerCase() === mask);
+	}
+
+	// Actions from the member list nick menu.
+	async handleMemberAction(action, nick) {
+		let buf = this.state.buffers.get(this.state.activeBuffer);
+		if (!buf) {
+			return;
+		}
+		let client = this.clients.get(buf.server);
+		let channel = buf.name;
+		try {
+			switch (action) {
+			case "query":
+				this.open(nick);
+				break;
+			case "whois":
+				this.executeCommand("/whois " + nick);
+				break;
+			case "mention":
+				this.composer.current?.insertMention(nick);
+				break;
+			case "ignore":
+				this.addIgnore(nick);
+				break;
+			case "unignore":
+				this.removeIgnore(nick);
+				break;
+			case "op": case "deop": case "halfop": case "dehalfop": case "voice": case "devoice": {
+				let modes = { op: "+o", deop: "-o", halfop: "+h", dehalfop: "-h", voice: "+v", devoice: "-v" };
+				client.send({ command: "MODE", params: [channel, modes[action], nick] });
+				break;
+			}
+			case "kick":
+			case "ban":
+			case "kickban": {
+				if (action !== "kick") {
+					let mask = await getBanMask(this, nick);
+					client.send({ command: "MODE", params: [channel, "+b", mask] });
+				}
+				if (action !== "ban") {
+					let reason = this.config.kickReason || "";
+					let params = [channel, nick];
+					if (reason) {
+						params.push(reason);
+					}
+					client.send({ command: "KICK", params });
+				}
+				break;
+			}
+			}
+		} catch (err) {
+			console.error("Member action failed:", err);
+			this.showError(err.message);
+		}
 	}
 
 	whoUserBuffer(target, serverID) {
@@ -2638,6 +2746,9 @@ export default class App extends Component {
 							users=${activeServer.users}
 							bouncerNetwork=${activeBouncerNetwork}
 							onNickClick=${this.handleNickClick}
+							myMembership=${activeBuffer.members.get(this.clients.get(activeBuffer.server)?.nick) || ""}
+							ignores=${this.state.ignores}
+							onAction=${this.handleMemberAction}
 						/>
 					</section>
 				</section>
@@ -2744,6 +2855,8 @@ export default class App extends Component {
 					<${SettingsForm}
 						settings=${this.state.settings}
 						showProtocolHandler=${dialogData.showProtocolHandler}
+						ignores=${this.state.ignores}
+						onUnignore=${this.removeIgnore}
 						onChange=${this.handleSettingsChange}
 						onDisconnect=${this.handleSettingsDisconnect}
 						onClose=${this.dismissDialog}
