@@ -9,6 +9,7 @@ import { formatDay, formatDateTime, formatTimestamp } from "../lib/datefmt.js";
 import { BufferType, ServerStatus, BufferEventsDisplayMode, getMessageURL, isMessageBeforeReceipt, SettingsContext } from "../state.js";
 import * as store from "../store.js";
 import Membership from "./membership.js";
+import BotBadge from "./bot-badge.js";
 import Avatar, { djb2 } from "./avatar.js";
 
 
@@ -88,6 +89,18 @@ function Realname({ nick }) {
 					return null;
 				}
 				return html`<span class="realname">${formatMessage(user.realname.trim())}</span>`;
+			}}
+		</>
+	`;
+}
+
+// The IRCv3 "bot" message tag, or what WHO said about the sender.
+function SenderBot({ msg }) {
+	return html`
+		<${UsersContext.Consumer}>
+			${(users) => {
+				let isBot = msg.tags.bot !== undefined || users?.get(msg.prefix.name)?.bot;
+				return isBot ? html`<${BotBadge}/>` : null;
 			}}
 		</>
 	`;
@@ -293,7 +306,7 @@ class LogLine extends Component {
 				// and IRCCloud; it reflects their current membership.
 				let membership = buf.members ? buf.members.get(msg.prefix.name) : null;
 				let modeSymbol = membership ? html`<${Membership} value=${membership[0]}/>` : null;
-				prefix = html`<${Avatar} nick=${msg.prefix.name}/><span class="nick-caret" aria-hidden="true">${open}</span><span class="nick-with-mode">${modeSymbol}${createNick(msg.prefix.name)}${realnameOf(server, msg.prefix.name)}</span><span class="nick-caret" aria-hidden="true">${close}</span>`;
+				prefix = html`<${Avatar} nick=${msg.prefix.name}/><span class="nick-caret" aria-hidden="true">${open}</span><span class="nick-with-mode">${modeSymbol}${createNick(msg.prefix.name)}<${SenderBot} msg=${msg}/>${realnameOf(server, msg.prefix.name)}</span><span class="nick-caret" aria-hidden="true">${close}</span>`;
 			}
 
 			let allowedPrefixes = server.statusMsg;

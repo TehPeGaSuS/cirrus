@@ -1,6 +1,7 @@
 import { html, Component } from "../lib/index.js";
 import { strip as stripANSI } from "../lib/ansi.js";
 import Membership from "./membership.js";
+import BotBadge from "./bot-badge.js";
 import Avatar from "./avatar.js";
 import * as irc from "../lib/irc.js";
 import { normalizeIgnoreMask } from "../lib/usermask.js";
@@ -156,6 +157,7 @@ class MemberItem extends Component {
 					<${Avatar} nick=${this.props.nick}/>
 					<${Membership} value=${this.props.membership}/>
 					${this.props.nick}
+					${user && user.bot ? html`<${BotBadge}/>` : null}
 				</a>
 				${this.props.menuOpen ? html`
 					<${MemberMenu}

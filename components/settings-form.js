@@ -1,20 +1,7 @@
+import { THEMES } from "./theme-switcher.js";
 import { html, Component } from "../lib/index.js";
 import IgnoreList from "./ignore-list.js";
 import { DEFAULT_IGNORE_CHARS } from "../lib/nickmatch.js";
-
-const THEMES = [
-	["auto", "Auto (follow system)"],
-	["light", "Light"],
-	["dark", "Dark"],
-	["cloud", "Cloud"],
-	["cloud-ash", "Cloud Ash"],
-	["cloud-dusk", "Cloud Dusk"],
-	["cloud-emerald", "Cloud Emerald"],
-	["cloud-orchid", "Cloud Orchid"],
-	["cloud-rust", "Cloud Rust"],
-	["cloud-sand", "Cloud Sand"],
-	["cloud-tropic", "Cloud Tropic"],
-];
 
 // Settings, laid out like IRCCloud's: sections of rows, each with a label,
 // an explanation and a switch (or a select/slider/text field) on the right.
@@ -121,7 +108,7 @@ export default class SettingsForm extends Component {
 		return html`
 			<form class="settings-form" onInput=${this.handleInput} onSubmit=${this.handleSubmit}>
 				<h3 class="settings-section">Display</h3>
-				${this.select("theme", "Theme", null, THEMES, st.theme || "auto")}
+				${this.select("theme", "Theme", null, THEMES.map(({ value, label }) => [value, label]), st.theme || "auto")}
 				${this.select("density", "Layout", "Compact: nick and message in columns. Extended: avatars, nick above the message.", [
 					["compact", "Compact"],
 					["extended", "Extended"],

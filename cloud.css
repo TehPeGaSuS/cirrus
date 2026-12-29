@@ -6,10 +6,6 @@
  * are untouched. Loaded after style.css.
  */
 
-/* The palettes compose colours as hsl(var(--h) var(--s) L), which the
- * linter can't resolve through custom properties; browsers handle it. */
-/* eslint-disable css/no-invalid-properties */
-
 html[data-theme="cloud"] {
 	/* Cloud is a light theme: without this, an OS in dark mode makes the
 	 * browser draw form text white on our white composer. */
@@ -120,6 +116,78 @@ html[data-palette="orchid"] { --h: 314; --s: 55%; }
 html[data-palette="rust"] { --h: 0; --s: 55%; }
 html[data-palette="sand"] { --h: 45; --s: 55%; }
 html[data-palette="tropic"] { --h: 180; --s: 55%; }
+
+/* The colours of LoungeChat's Teal theme */
+html[data-theme="cloud"][data-palette="teal"] {
+	--main-background: #243132;
+	--main-color: #e8f0f0;
+	--gray: #b3c6c8;
+	--sidebar-background: #455c5f;
+	--network-header-background: #455c5f;
+	--expander-background: #455c5f;
+	--expander-background-hover: #566c6f;
+	--expander-border: #dbe6e7;
+
+	--button-color: #12201f;
+	--button-background: #2dd4bf;
+	--button-background-hover: #5eead4;
+	--buffer-button-background-hover: #2c3b3d;
+	--red: #ff8a80;
+
+	--cloud-accent: #2dd4bf;
+	--cloud-active-background: #2dd4bf;
+	--cloud-active-color: #12201f;
+	--cloud-sidebar-text: #dbe6e7;
+	--cloud-sidebar-strong: #ffffff;
+	--cloud-sidebar-heading: #ffffff;
+	--cloud-sidebar-hover: #566c6f;
+	--cloud-sidebar-border: #3a4f51;
+	--cloud-badge: #2c3b3d;
+	--cloud-border: #3a4f51;
+	--cloud-highlight: #245853;
+	--cloud-surface: #1c2728;
+	--cloud-page: #1c2728;
+	--cloud-input-border: #5d7679;
+	--cloud-control-border: #5d7679;
+	--cloud-members-background: #1f2b2c;
+	--cloud-label: #b3c6c8;
+	--cloud-separator: #ff8a80;
+}
+
+/*
+ * Dawn: IRCCloud's light theme, colours from irccloud-android
+ * themes/values/theme_dawn.xml (Apache License 2.0).
+ */
+html[data-theme="cloud"][data-light-palette="dawn"] {
+	--main-color: #333333;
+	--gray: #6b6b6b;
+	--sidebar-background: #f2f7fc;
+	--network-header-background: #f2f7fc;
+	--expander-background: #f2f7fc;
+	--expander-background-hover: #d9e7ff;
+	--expander-border: #1d40ff;
+
+	--button-background: #1e72ff;
+	--button-background-hover: #1d40ff;
+	--buffer-button-background-hover: #f2f7fc;
+
+	--cloud-accent: #1e72ff;
+	--cloud-sidebar-text: #1d40ff;
+	--cloud-sidebar-strong: #1d40ff;
+	--cloud-sidebar-heading: #000000;
+	--cloud-sidebar-hover: #d9e7ff;
+	--cloud-sidebar-border: #d9e7ff;
+	--cloud-badge: #1e72ff;
+	--cloud-error-text: #dc2626;
+	--cloud-border: #d9e7ff;
+	--cloud-highlight: #c0dbff;
+	--cloud-page: #f2f7fc;
+	--cloud-input-border: #b3cfff;
+	--cloud-control-border: #b3cfff;
+	--cloud-members-background: #f2f7fc;
+	--cloud-label: #333333;
+	--cloud-separator: #1e72ff;
+}
 
 html[data-theme="cloud"] body {
 	font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;

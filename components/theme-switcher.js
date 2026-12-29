@@ -12,11 +12,12 @@ const paletteIcon = html`
 	</svg>
 `;
 
-const THEMES = [
-	{ value: "auto", label: "Auto" },
+export const THEMES = [
+	{ value: "auto", label: "Auto (follow system)" },
 	{ value: "light", label: "Light" },
 	{ value: "dark", label: "Dark" },
 	{ value: "cloud", label: "Cloud" },
+	{ value: "cloud-dawn", label: "Cloud Dawn" },
 	{ value: "cloud-ash", label: "Cloud Ash" },
 	{ value: "cloud-dusk", label: "Cloud Dusk" },
 	{ value: "cloud-emerald", label: "Cloud Emerald" },
@@ -24,6 +25,7 @@ const THEMES = [
 	{ value: "cloud-rust", label: "Cloud Rust" },
 	{ value: "cloud-sand", label: "Cloud Sand" },
 	{ value: "cloud-tropic", label: "Cloud Tropic" },
+	{ value: "cloud-teal", label: "Teal" },
 ];
 
 // A theme picker that works before logging in, unlike the full Settings

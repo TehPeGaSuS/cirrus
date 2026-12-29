@@ -1,3 +1,4 @@
+import { EmojiButton, EmojiPicker, hasFinePointer } from "./emoji.js";
 import { html, Component, createRef } from "../lib/index.js";
 import Formatter, { FORMAT, FORMAT_CODES_RE } from "./formatter.js";
 import formatMessage from "../lib/format.js";
@@ -53,6 +54,7 @@ export default class Composer extends Component {
 		uploading: false,
 		dragging: false,
 		formatterOpen: false,
+		emojiOpen: false,
 		// Nick suggestions: { items, index, start, end } or null.
 		suggest: null,
 		// Input history popup (long press on the empty input).
@@ -172,6 +174,23 @@ export default class Composer extends Component {
 		let text = (before ? before + "\n" : "") + "> " + line + "\n";
 		this.pendingCaret = text.length;
 		this.setState({ text }, () => this.textInput.current?.focus());
+	}
+
+	// At the cursor, replacing the selection. Emoticons are words, so they get
+	// a space on each side (":)" glued to text reads badly).
+	insertEmoji(emoji, spaced) {
+		let input = this.textInput.current;
+		let { value, selectionStart: start, selectionEnd: end } = input;
+		if (spaced) {
+			if (start > 0 && !/\s/.test(value[start - 1])) {
+				emoji = " " + emoji;
+			}
+			if (!/^\s/.test(value.slice(end))) {
+				emoji += " ";
+			}
+		}
+		input.setRangeText(emoji, start, end, "end");
+		this.setState({ text: input.value });
 	}
 
 	pushHistory(id, text) {
@@ -880,6 +899,11 @@ export default class Composer extends Component {
 		if (this.state.formatterOpen && !event.target.closest("#composer")) {
 			this.setState({ formatterOpen: false });
 		}
+		// Not event.target.closest(): picking an emoticon redraws the list, so
+		// the clicked button may be gone by now
+		if (this.state.emojiOpen && !event.composedPath().some((el) => el.matches?.(".emoji-popup, #composer-emoji"))) {
+			this.setState({ emojiOpen: false });
+		}
 		if (this.state.suggest && !event.target.closest(".composer-suggest")) {
 			this.setState({ suggest: null });
 		}
@@ -995,9 +1019,32 @@ export default class Composer extends Component {
 				aria-label="Formatting"
 				aria-expanded=${this.state.formatterOpen}
 				onMouseDown=${(event) => event.preventDefault()}
-				onClick=${() => this.setState((s) => ({ formatterOpen: !s.formatterOpen }))}
+				onClick=${() => this.setState((s) => ({ formatterOpen: !s.formatterOpen, emojiOpen: false }))}
 			><span aria-hidden="true">A</span></button>
 		`;
+
+		// Phones have emoji on their keyboard
+		let emojiButton = null, emojiPopup = null;
+		if (hasFinePointer() && !this.props.readOnly) {
+			emojiButton = html`
+				<${EmojiButton}
+					open=${this.state.emojiOpen}
+					onToggle=${() => this.setState((s) => ({ emojiOpen: !s.emojiOpen, formatterOpen: false }))}
+				/>
+			`;
+			if (this.state.emojiOpen) {
+				emojiPopup = html`
+					<${EmojiPicker}
+						onPick=${(emoji, spaced) => this.insertEmoji(emoji, spaced)}
+						onFocusInput=${() => this.textInput.current?.focus()}
+						onClose=${() => {
+							this.setState({ emojiOpen: false });
+							this.textInput.current?.focus();
+						}}
+					/>
+				`;
+			}
+		}
 
 		let formatter = null;
 		if (this.state.formatterOpen) {
@@ -1115,6 +1162,7 @@ export default class Composer extends Component {
 			>
 				${typingLine}
 				${formatter}
+				${emojiPopup}
 				${suggestions}
 				${historyPopup}
 				${longPrompt}
@@ -1142,6 +1190,7 @@ export default class Composer extends Component {
 				></textarea>
 				${splitInfo}
 				${uploadButton}
+				${emojiButton}
 				${formatButton}
 			</form>
 		`;

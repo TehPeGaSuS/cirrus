@@ -82,9 +82,14 @@ const JUMP_MAX_MESSAGES = 5000;
 function applyTheme(theme) {
 	let root = document.documentElement;
 	// "cloud-dusk" etc. are the Cloud layout with an IRCCloud colour palette.
-	let palette = null;
+	let palette = null, light = null;
 	if (theme && theme.startsWith("cloud-")) {
 		palette = theme.slice("cloud-".length);
+		if (palette === "dawn") {
+			// The only light one: data-palette means dark in the CSS
+			light = palette;
+			palette = null;
+		}
 		theme = "cloud";
 	}
 	if (!theme || theme === "auto") {
@@ -96,6 +101,11 @@ function applyTheme(theme) {
 		root.setAttribute("data-palette", palette);
 	} else {
 		root.removeAttribute("data-palette");
+	}
+	if (light) {
+		root.setAttribute("data-light-palette", light);
+	} else {
+		root.removeAttribute("data-light-palette");
 	}
 }
 

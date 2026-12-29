@@ -89,3 +89,13 @@ Alt+M (or Highlights in the header) lists the messages that mention your nick or
 a highlight word, from every conversation, among those loaded so far. A red line
 at the top or bottom of the channel list means there's an unread mention further
 up or down; click it to go there.
+
+## Emoji picker
+
+On computers, the smiley button next to the message box opens an emoji and
+emoticon picker ([emoji-picker-element], Apache-2.0). Its code and data are
+served by Cirrus itself: `npm run build` puts `emoji-data.json` in `dist/`, and
+`npm install` puts it at the root for running without a build. Upload that file
+with the rest of the site.
+
+[emoji-picker-element]: https://github.com/nolanlawson/emoji-picker-element
