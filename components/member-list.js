@@ -154,7 +154,7 @@ class MemberItem extends Component {
 					data-nick=${this.props.nick}
 					onClick=${this.handleClick}
 				>
-					<${Avatar} nick=${this.props.nick}/>
+					<${Avatar} nick=${this.props.nick} user=${this.props.user}/>
 					<${Membership} value=${this.props.membership}/>
 					${this.props.nick}
 					${user && user.bot ? html`<${BotBadge}/>` : null}

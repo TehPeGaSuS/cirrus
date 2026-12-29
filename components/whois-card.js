@@ -93,7 +93,7 @@ function Section({ title, children }) {
 	return html`<section><h3>${title}</h3><div>${children}</div></section>`;
 }
 
-export default function WhoisCard({ nick, replies, memberships, chanTypes, onChannelClick, onJoin, onMessage }) {
+export default function WhoisCard({ nick, user, replies, memberships, chanTypes, onChannelClick, onJoin, onMessage }) {
 	let w = parse(replies);
 	if (!w.nick) {
 		return html`<div class="whois-card"><p>There's nobody called ${nick} here right now.</p></div>`;
@@ -104,7 +104,7 @@ export default function WhoisCard({ nick, replies, memberships, chanTypes, onCha
 	return html`
 		<div class="whois-card">
 			<div class="whois-head">
-				<${Avatar} nick=${w.nick}/>
+				<${Avatar} nick=${w.nick} user=${user}/>
 				<strong>${w.nick}</strong>
 			</div>
 			<${Section} title="Name">

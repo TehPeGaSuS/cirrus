@@ -44,6 +44,9 @@ export const drafts = new Item("drafts");
 export const emojiTab = new Item("emojiTab");
 export const recentEmoticons = new Item("recentEmoticons");
 
+// Our own avatar per server, for servers that don't keep it for us.
+export const avatars = new Item("avatars");
+
 export class Buffer {
 	raw = new Item("buffers");
 	m = null;

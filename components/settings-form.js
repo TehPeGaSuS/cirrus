@@ -1,5 +1,7 @@
 import { THEMES } from "./theme-switcher.js";
 import { html, Component } from "../lib/index.js";
+import AvatarSetting from "./avatar-setting.js";
+import { showsAnyAvatar } from "./avatar.js";
 import IgnoreList from "./ignore-list.js";
 import { DEFAULT_IGNORE_CHARS } from "../lib/nickmatch.js";
 
@@ -117,6 +119,8 @@ export default class SettingsForm extends Component {
 					["round", "Round"],
 					["square", "Square"],
 				], st.avatarShape === "square" ? "square" : "round")}
+				${this.toggle("avatarsAnyHttps", "Show avatars from any website", "People choose where their picture is loaded from. That site can see your IP address.", { on: showsAnyAvatar(st) })}
+				${this.props.avatar ? html`<${AvatarSetting} ...${this.props.avatar}/>` : null}
 				<label class="setting-row">
 					<span class="setting-text">
 						<span class="setting-label">Text size</span>

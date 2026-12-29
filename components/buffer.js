@@ -108,6 +108,14 @@ function SenderBot({ msg }) {
 	`;
 }
 
+function SenderAvatar({ nick }) {
+	return html`
+		<${UsersContext.Consumer}>
+			${(users) => html`<${Avatar} nick=${nick} user=${users?.get(nick)}/>`}
+		</>
+	`;
+}
+
 // The sender's real name, shown greyed after the nick in the extended
 // layout when "Show real names" is on (CSS).
 function realnameOf(server, nick) {
@@ -370,7 +378,7 @@ class LogLine extends Component {
 				// and IRCCloud; it reflects their current membership.
 				let membership = buf.members ? buf.members.get(msg.prefix.name) : null;
 				let modeSymbol = membership ? html`<${Membership} value=${membership[0]}/>` : null;
-				prefix = html`<${Avatar} nick=${msg.prefix.name}/><span class="nick-caret" aria-hidden="true">${open}</span><span class="nick-with-mode">${modeSymbol}${createNick(msg.prefix.name)}<${SenderBot} msg=${msg}/>${realnameOf(server, msg.prefix.name)}</span><span class="nick-caret" aria-hidden="true">${close}</span>`;
+				prefix = html`<${SenderAvatar} nick=${msg.prefix.name}/><span class="nick-caret" aria-hidden="true">${open}</span><span class="nick-with-mode">${modeSymbol}${createNick(msg.prefix.name)}<${SenderBot} msg=${msg}/>${realnameOf(server, msg.prefix.name)}</span><span class="nick-caret" aria-hidden="true">${close}</span>`;
 			}
 
 			let allowedPrefixes = server.statusMsg;

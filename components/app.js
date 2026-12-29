@@ -35,6 +35,7 @@ import VerifyForm from "./verify-form.js";
 import SettingsForm from "./settings-form.js";
 import BufferSettingsForm from "./buffer-settings-form.js";
 import ReactForm from "./react-form.js";
+import { setAvatarConfig } from "./avatar.js";
 import SearchBar from "./search-bar.js";
 import HistorySearch from "./history-search.js";
 import MessageHits from "./message-hits.js";
@@ -435,6 +436,8 @@ export default class App extends Component {
 	 */
 	async handleConfig(config) {
 		let connectParams = { ...this.state.connectParams };
+
+		setAvatarConfig(config.avatars);
 
 		if (typeof config.server.url === "string") {
 			connectParams.url = config.server.url;
@@ -1422,6 +1425,11 @@ export default class App extends Component {
 				affectedBuffers.push(prefix.name);
 			}
 			return affectedBuffers;
+		case irc.RPL_KEYVALUE:
+		case irc.ERR_NOMATCHINGKEY:
+		case irc.ERR_KEYNOTSET:
+			// Avatars, kept in the state
+			return msg.params[2] === "avatar" ? [] : [SERVER_BUFFER];
 		case irc.RPL_YOURHOST:
 		case irc.RPL_MYINFO:
 		case irc.RPL_ISUPPORT:
@@ -1468,6 +1476,10 @@ export default class App extends Component {
 		case "BOUNCER":
 		case "MARKREAD":
 		case "REDACT":
+		case "METADATA":
+		case irc.RPL_METADATAEND:
+		case irc.RPL_METADATASUBOK:
+		case irc.RPL_METADATASYNCLATER:
 			// Ignore these
 			return [];
 		default: {
@@ -1522,7 +1534,21 @@ export default class App extends Component {
 		switch (msg.command) {
 		case irc.RPL_WELCOME:
 			this.fetchBacklog(serverID);
+			if (client.supportsMetadata()) {
+				client.send({ command: "METADATA", params: ["*", "SUB", "avatar"] });
+				this.restoreAvatar(client);
+			}
 			break;
+		case irc.RPL_METADATASYNCLATER: {
+			// <target> [<seconds>]: too much to send at once, ask for it later
+			let delay = parseInt(msg.params[2], 10);
+			setTimeout(() => {
+				if (client.status === Client.Status.REGISTERED) {
+					client.send({ command: "METADATA", params: [msg.params[1], "SYNC"] });
+				}
+			}, Math.min(60, Number.isNaN(delay) ? 5 : delay) * 1000);
+			break;
+		}
 		case irc.RPL_ENDOFMOTD:
 		case irc.ERR_NOMOTD:
 			// These messages are used to indicate the end of the ISUPPORT list
@@ -2413,6 +2439,52 @@ export default class App extends Component {
 			return splitMultiline(text, maxLen, limits);
 		}
 		return splitMessage(text, maxLen).map((line) => [{ text: closeFormat(line) }]);
+	}
+
+	storeAvatar(client, url) {
+		let avatars = store.avatars.load() || {};
+		if (url) {
+			avatars[client.params.url] = url;
+		} else {
+			delete avatars[client.params.url];
+		}
+		store.avatars.put(avatars);
+	}
+
+	// Sets our avatar again on servers that forgot it. If the server has one,
+	// maybe changed in another client, that's the one to remember.
+	async restoreAvatar(client) {
+		try {
+			let current = await client.getMetadata("avatar");
+			let stored = (store.avatars.load() || {})[client.params.url];
+			if (current) {
+				this.storeAvatar(client, current);
+			} else if (stored) {
+				await client.setMetadata("avatar", stored);
+			}
+		} catch (err) {
+			console.error("Failed to restore the avatar:", err);
+		}
+	}
+
+	// For the settings: our avatar on the active network, or null if it can't
+	// have one.
+	avatarSettingProps() {
+		let serverID = State.getActiveServerID(this.state);
+		let client = this.clients.get(serverID);
+		let server = this.state.servers.get(serverID);
+		if (!client || !server || client.status !== Client.Status.REGISTERED || !client.supportsMetadata()) {
+			return null;
+		}
+		return {
+			network: getServerName(server, this.state.bouncerNetworks.get(server.bouncerNetID)),
+			nick: client.nick,
+			user: server.users.get(client.nick),
+			onSave: async (url) => {
+				await client.setMetadata("avatar", url);
+				this.storeAvatar(client, url);
+			},
+		};
 	}
 
 	startReply(bufferID, msg) {
@@ -3307,6 +3379,7 @@ export default class App extends Component {
 				<${Dialog} title="Whois: ${dialogData.nick}" onDismiss=${this.dismissDialog}>
 					<${WhoisCard}
 						nick=${dialogData.nick}
+						user=${server?.users.get(dialogData.nick)}
 						replies=${dialogData.replies}
 						memberships=${server?.membershipModes}
 						chanTypes=${client ? client.isupport.chanTypes() : "#"}
@@ -3453,6 +3526,7 @@ export default class App extends Component {
 					<${SettingsForm}
 						settings=${this.state.settings}
 						showProtocolHandler=${dialogData.showProtocolHandler}
+						avatar=${this.avatarSettingProps()}
 						ignores=${this.state.ignores}
 						onIgnore=${this.addIgnore}
 						onUnignore=${this.removeIgnore}

@@ -497,6 +497,17 @@ export const State = {
 
 		let target, channel, topic, targets, who, update, buffers;
 		switch (msg.command) {
+		case irc.RPL_WELCOME:
+			// The server sends the avatars again
+			return updateServer((server) => {
+				let users = new irc.CaseMapMap(server.users);
+				for (let [nick, user] of server.users) {
+					if (user.avatar) {
+						users.set(nick, { ...user, avatar: null });
+					}
+				}
+				return { users };
+			});
 		case irc.RPL_MYINFO:
 			// TODO: parse available modes
 			let serverInfo = {
@@ -591,7 +602,8 @@ export const State = {
 
 						who.offline = false;
 
-						users.set(who.nick, who);
+						// WHO doesn't have everything (the avatar)
+						users.set(who.nick, { ...users.get(who.nick), ...who });
 					}
 					return { users };
 				});
@@ -628,7 +640,10 @@ export const State = {
 				}
 				who.realname = msg.params[2];
 			}
-			update = updateUser(msg.prefix.name, who);
+			update = updateUser(msg.prefix.name, (user) => {
+				// Maybe someone else with the nick of a person who left
+				return user && user.offline ? { ...who, avatar: null } : who;
+			});
 			state = { ...state, ...update };
 
 			return state;
@@ -714,6 +729,20 @@ export const State = {
 			state = { ...state, ...update };
 
 			return state;
+		case "METADATA":
+		case irc.RPL_KEYVALUE:
+		case irc.ERR_NOMATCHINGKEY:
+		case irc.ERR_KEYNOTSET: {
+			let { target, key, value } = irc.parseMetadata(msg) || {};
+			if (target === "*") {
+				target = client.nick;
+			}
+			if (key !== "avatar" || client.isChannel(target)) {
+				return;
+			}
+			// Only sent about people who are here; may come before their JOIN
+			return updateUser(target, value ? { avatar: value, offline: false } : { avatar: null });
+		}
 		case "SETNAME":
 			return updateUser(msg.prefix.name, { realname: msg.params[0] });
 		case "CHGHOST":

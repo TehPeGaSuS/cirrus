@@ -90,6 +90,28 @@ a highlight word, from every conversation, among those loaded so far. A red line
 at the top or bottom of the channel list means there's an unread mention further
 up or down; click it to go there.
 
+## Avatars
+
+On servers with the IRCv3 metadata extension (`draft/metadata`,
+`draft/metadata-2` or `draft/metadata-3`), people's `avatar` picture is shown
+in the extended layout, the user list and the whois card, and Settings has a
+field to set your own. soju doesn't pass metadata on, so this only works when
+connected directly to the IRC server.
+
+```json
+"avatars": {
+	"allow": ["https://avatars.example.org/"],
+	"anyHttps": false
+}
+```
+
+- `allow` (array of strings): URL prefixes whose pictures are always shown.
+- `anyHttps` (boolean): the default of the "Show avatars from any website"
+  setting. Defaults to `false`: anyone can point their avatar to any website,
+  which then sees the IP address of everyone who sees it.
+
+Only `https:` addresses are loaded.
+
 ## Emoji picker
 
 On computers, the smiley button next to the message box opens an emoji and
