@@ -15,6 +15,9 @@ import BufferList from "./buffer-list.js";
 import BufferHeader from "./buffer-header.js";
 import MemberList from "./member-list.js";
 import ContextMenu from "./context-menu.js";
+import ChannelModes from "./channel-modes.js";
+import BanList from "./ban-list.js";
+import IgnoreList from "./ignore-list.js";
 import WhoisCard from "./whois-card.js";
 import ConfirmOpenBuffer from "./confirm-open-buffer.js";
 import ConnectForm from "./connect-form.js";
@@ -303,6 +306,7 @@ export default class App extends Component {
 	composer = createRef();
 	contextMenu = createRef();
 	pendingWhois = null; // see whois()
+	quietModes = null; // see openChannelModes()
 	switchToChannel = null;
 	/**
 	 * Parsed irc:// URL to automatically open. The user will be prompted for
@@ -351,6 +355,7 @@ export default class App extends Component {
 		this.handleSwitchSubmit = this.handleSwitchSubmit.bind(this);
 		this.handleWindowFocus = this.handleWindowFocus.bind(this);
 		this.handleMemberAction = this.handleMemberAction.bind(this);
+		this.addIgnore = this.addIgnore.bind(this);
 		this.removeIgnore = this.removeIgnore.bind(this);
 		this.handleWindowHashChange = this.handleWindowHashChange.bind(this);
 
@@ -1363,16 +1368,21 @@ export default class App extends Component {
 			return [bufName];
 		case irc.RPL_CHANNELMODEIS:
 		case irc.RPL_CREATIONTIME:
+			channel = msg.params[1];
+			return this.isQuietModeReply(serverID, client, msg) ? [] : [channel];
 		case irc.RPL_INVITELIST:
 		case irc.RPL_ENDOFINVITELIST:
 		case irc.RPL_EXCEPTLIST:
 		case irc.RPL_ENDOFEXCEPTLIST:
-		case irc.RPL_BANLIST:
-		case irc.RPL_ENDOFBANLIST:
 		case irc.RPL_QUIETLIST:
 		case irc.RPL_ENDOFQUIETLIST:
 			channel = msg.params[1];
 			return [channel];
+		case irc.RPL_BANLIST:
+		case irc.RPL_ENDOFBANLIST:
+			channel = msg.params[1];
+			// The ban list window's own request
+			return client.quietBanLists.has(client.cm(channel)) ? [] : [channel];
 		case irc.RPL_INVITING:
 			channel = msg.params[2];
 			return [channel];
@@ -1473,6 +1483,9 @@ export default class App extends Component {
 		}
 
 		let onWhoisCard = this.collectWhois(serverID, client, msg);
+		if (msg.command === "MODE" && client.isChannel(msg.params[0])) {
+			this.updateBanList(serverID, client, msg);
+		}
 
 		let target, channel;
 		switch (msg.command) {
@@ -1948,6 +1961,74 @@ export default class App extends Component {
 			}
 		}
 		return true;
+	}
+
+	// The window shows the modes, so the replies stay out of the message area.
+	openChannelModes(buf) {
+		let client = this.clients.get(buf.server);
+		this.quietModes = { serverID: buf.server, name: buf.name, until: Date.now() + 10000 };
+		client.send({ command: "MODE", params: [buf.name] });
+		this.openDialog("channel-modes", { id: buf.id });
+	}
+
+	isQuietModeReply(serverID, client, msg) {
+		let quiet = this.quietModes;
+		if (!quiet || quiet.serverID !== serverID || client.cm(quiet.name) !== client.cm(msg.params[1])
+				|| Date.now() > quiet.until) {
+			return false;
+		}
+		if (msg.command === irc.RPL_CREATIONTIME) {
+			this.quietModes = null; // the last one
+		}
+		return true;
+	}
+
+	async openBanList(buf) {
+		if (!buf.joined) {
+			// Servers may not answer at all
+			this.showError(`You're not in ${buf.name}`);
+			return;
+		}
+		let client = this.clients.get(buf.server);
+		let data = { id: buf.id, bans: null };
+		this.openDialog("ban-list", data);
+		try {
+			data = { ...data, bans: await client.fetchBanList(buf.name) };
+		} catch (err) {
+			data = { ...data, error: err.message };
+		}
+		this.setState((state) => {
+			let isOpen = state.dialog === "ban-list" && state.dialogData.id === buf.id;
+			return isOpen ? { dialogData: data } : null;
+		});
+	}
+
+	// Keeps an open ban list up to date.
+	updateBanList(serverID, client, msg) {
+		this.setState((state) => {
+			let bans = state.dialog === "ban-list" ? state.dialogData.bans : null;
+			let buf = bans && state.buffers.get(state.dialogData.id);
+			if (!buf || buf.server !== serverID || client.cm(buf.name) !== client.cm(msg.params[0])) {
+				return null;
+			}
+			irc.forEachChannelModeUpdate(msg, client.isupport, (mode, add, mask) => {
+				if (mode !== "b" || !mask) {
+					return;
+				}
+				bans = bans.filter((ban) => client.cm(ban.mask) !== client.cm(mask));
+				if (add) {
+					let time = Math.floor(new Date(msg.tags.time || Date.now()).getTime() / 1000);
+					bans.push({ mask, setter: msg.prefix.name, time });
+				}
+			});
+			return { dialogData: { ...state.dialogData, bans } };
+		});
+	}
+
+	// Whether we can change a channel's modes; the server has the last word.
+	canEditChannel(buf) {
+		let client = this.clients.get(buf.server);
+		return Boolean(client) && /[~&@%]/.test(buf.members.get(client.nick) || "");
 	}
 
 	setMuted(buf, muted) {
@@ -2932,6 +3013,57 @@ export default class App extends Component {
 			`;
 			break;
 		}
+		case "channel-modes": {
+			let buf = this.state.buffers.get(dialogData.id);
+			let client = buf && this.clients.get(buf.server);
+			if (!client) {
+				break;
+			}
+			dialog = html`
+				<${Dialog} title="Modes of ${buf.name}" onDismiss=${this.dismissDialog}>
+					<${ChannelModes}
+						modes=${buf.modes}
+						chanModes=${client.isupport.chanModes()}
+						extban=${client.isupport.extbanPrefix()}
+						canEdit=${this.canEditChannel(buf)}
+						onMode=${(change, ...args) => {
+							client.send({ command: "MODE", params: [buf.name, change, ...args] });
+						}}
+					/>
+				</>
+			`;
+			break;
+		}
+		case "ban-list": {
+			let buf = this.state.buffers.get(dialogData.id);
+			if (!buf) {
+				break;
+			}
+			dialog = html`
+				<${Dialog} title="Bans in ${buf.name}" onDismiss=${this.dismissDialog}>
+					<${BanList}
+						bans=${dialogData.bans}
+						error=${dialogData.error}
+						canEdit=${this.canEditChannel(buf)}
+						onUnban=${(mask) => {
+							this.clients.get(buf.server)?.send({ command: "MODE", params: [buf.name, "-b", mask] });
+						}}
+					/>
+				</>
+			`;
+			break;
+		}
+		case "ignores":
+			dialog = html`
+				<${Dialog} title="Ignored users" onDismiss=${this.dismissDialog}>
+					<${IgnoreList}
+						ignores=${this.state.ignores}
+						onIgnore=${this.addIgnore}
+						onUnignore=${this.removeIgnore}
+					/>
+				</>
+			`;
+			break;
 		case "select-text":
 			dialog = html`
 				<${Dialog} title=${dialogData.nick || "Select text"} onDismiss=${this.dismissDialog}>
@@ -3014,6 +3146,7 @@ export default class App extends Component {
 						settings=${this.state.settings}
 						showProtocolHandler=${dialogData.showProtocolHandler}
 						ignores=${this.state.ignores}
+						onIgnore=${this.addIgnore}
 						onUnignore=${this.removeIgnore}
 						onChange=${this.handleSettingsChange}
 						onDisconnect=${this.handleSettingsDisconnect}

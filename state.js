@@ -243,6 +243,25 @@ let lastServerID = 0;
 let lastBufferID = 0;
 let lastMessageKey = 0;
 
+// Channel modes (mode letter to argument or true), without lists such as bans
+// and without memberships.
+function applyChannelModes(current, msg, client) {
+	let [lists] = client.isupport.chanModes();
+	let memberships = client.isupport.membershipModes().map((membership) => membership.mode);
+	let modes = new Map(current);
+	irc.forEachChannelModeUpdate(msg, client.isupport, (mode, add, arg) => {
+		if (lists.includes(mode) || memberships.includes(mode)) {
+			return;
+		}
+		if (add) {
+			modes.set(mode, arg ?? true);
+		} else {
+			modes.delete(mode);
+		}
+	});
+	return modes;
+}
+
 // Applies a user mode change like "+iw-x" to a mode letter string.
 function applyUserModes(current, change) {
 	let modes = new Set(current);
@@ -425,6 +444,7 @@ export const State = {
 			serverInfo: null, // if server
 			joined: false, // if channel
 			topic: null, // if channel
+			modes: null, // if channel, once the channel modes window asked
 			hasInitialWho: false, // if channel
 			members: new irc.CaseMapMap(null, client.cm), // if channel
 			messages: [],
@@ -750,7 +770,13 @@ export const State = {
 					members.set(nick, updateMembership(membership, letter, add, client));
 				});
 
-				return { members };
+				let modes = buf.modes ? applyChannelModes(buf.modes, msg, client) : null;
+				return { members, modes };
+			});
+		case irc.RPL_CHANNELMODEIS:
+			// All of them: replaces what we had
+			return updateBuffer(msg.params[1], {
+				modes: applyChannelModes(null, { command: "MODE", params: msg.params.slice(1) }, client),
 			});
 		case "REDACT":
 			target = msg.params[0];

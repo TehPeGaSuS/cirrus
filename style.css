@@ -835,6 +835,8 @@ details summary[role="button"] {
 	color: white;
 	background-color: red;
 	position: fixed;
+	/* Above dialogs, whose actions can fail */
+	z-index: 2100;
 	bottom: 2rem;
 	right: 0;
 	padding: 0.5rem;
@@ -2444,12 +2446,12 @@ html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-ran
 	text-decoration: line-through;
 	opacity: 0.6;
 }
-.settings-form .ignore-list {
+.mask-list {
 	list-style: none;
 	margin: 0;
 	padding: 0;
 }
-.settings-form .ignore-list li {
+.mask-list li {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -2574,4 +2576,71 @@ html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-ran
 .whois-actions {
 	display: flex;
 	justify-content: flex-end;
+}
+
+/* Ban list and ignored users */
+.mask-list code {
+	overflow-wrap: anywhere;
+}
+.mask-list small {
+	display: block;
+	opacity: 0.65;
+}
+.mask-list button {
+	flex-shrink: 0;
+}
+.ignore-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+.ignore-panel p {
+	margin: 0;
+}
+.ignore-add {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.ignore-add input {
+	flex: 1;
+	min-width: 0;
+}
+
+/* Channel modes */
+.channel-modes {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+.channel-modes p {
+	margin: 0;
+	opacity: 0.75;
+}
+.channel-modes-flags {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(15em, 100%), 1fr));
+	gap: 4px 16px;
+}
+.channel-modes-flags label {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.channel-modes code {
+	min-width: 1.2em;
+	text-align: center;
+	opacity: 0.7;
+}
+.channel-modes-arg {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+.channel-modes-arg > span {
+	flex: 1 1 14em;
+}
+.channel-modes-arg input {
+	width: 9em;
 }

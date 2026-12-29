@@ -109,11 +109,8 @@ const ban = {
 	description: "Ban a user from the channel, or display the current ban list",
 	execute: (app, args) => {
 		if (args.length === 0) {
-			let activeChannel = getActiveChannel(app);
-			getActiveClient(app).send({
-				command: "MODE",
-				params: [activeChannel, "+b"],
-			});
+			getActiveChannel(app);
+			app.openBanList(app.state.buffers.get(app.state.activeBuffer));
 		} else {
 			return setUserHostMode(app, args, "+b");
 		}
@@ -238,7 +235,7 @@ const commands = [
 		description: "Hide messages from a user (in this browser), or list ignores",
 		execute: (app, args) => {
 			if (args.length === 0) {
-				app.handleOpenSettingsClick();
+				app.openDialog("ignores");
 				return;
 			}
 			app.addIgnore(args[0]);

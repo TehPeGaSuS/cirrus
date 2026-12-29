@@ -58,8 +58,8 @@ voice, Kick, Ban and Kick + ban (halfops: voice, kick and ban).
 
 Ignore is client-side and stored in the browser: it hides PRIVMSG, NOTICE,
 TAGMSG and INVITE from matching users. `/ignore nick` or
-`/ignore *!*@host` adds one, `/unignore` removes one, and `/ignore` alone opens
-Settings, which lists them under "Ignored users". A bare nick means
+`/ignore *!*@host` adds one, `/unignore` removes one, and `/ignore` alone
+lists them, as does Settings under "Ignored users". A bare nick means
 `nick!*@*`.
 
 - `banMask`: the mask set by Ban, Kick + ban, `/ban`, `/quiet` and `/unban`

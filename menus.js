@@ -304,6 +304,9 @@ function bufferMenu(app, buf) {
 	let isMuted = app.getNotifyLevel(buf.server, buf.name) === "mute";
 	items.push([isMuted ? "unmute" : "mute", isMuted ? "Unmute" : "Mute"]);
 	items.push(["options", "Display options…"]);
+	if (isChannel && buf.joined) {
+		items.push(null, ["modes", "Channel modes…"], ["bans", "Ban list…"]);
+	}
 	let closeLabel = "Close conversation";
 	if (isChannel) {
 		closeLabel = buf.joined ? "Leave channel" : "Close channel";
@@ -327,6 +330,12 @@ function bufferMenu(app, buf) {
 			case "mute":
 			case "unmute":
 				app.setMuted(buf, action === "mute");
+				break;
+			case "modes":
+				app.openChannelModes(buf);
+				break;
+			case "bans":
+				app.openBanList(buf);
 				break;
 			case "options":
 				app.openDialog("display-options", { server: buf.server, name: buf.name });
