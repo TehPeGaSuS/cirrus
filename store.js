@@ -38,6 +38,8 @@ export const notifyLevels = new Item("notifyLevels");
 export const bufferSettings = new Item("bufferSettings");
 // Client-side ignore masks (nick!user@host globs), see lib/usermask.js.
 export const ignores = new Item("ignores");
+// Unsent text per conversation, see lib/drafts.js.
+export const drafts = new Item("drafts");
 
 export class Buffer {
 	raw = new Item("buffers");

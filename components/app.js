@@ -1,5 +1,7 @@
 import * as irc from "../lib/irc.js";
 import splitMessage from "../lib/split.js";
+import { closeFormat } from "../lib/markup.js";
+import { clearDrafts } from "../lib/drafts.js";
 import { matchesMask, normalizeIgnoreMask } from "../lib/usermask.js";
 import { getBanMask } from "../commands.js";
 import { describeNumeric, numericTarget } from "../lib/numerics.js";
@@ -2054,6 +2056,9 @@ export default class App extends Component {
 			// TODO: only clear autoconnect if this server is stored there
 			if (isFirstServer) {
 				store.autoconnect.put(null);
+				// Leave nothing behind on a shared computer
+				this.composer.current?.setText("");
+				clearDrafts();
 			}
 			break;
 		case BufferType.CHANNEL:
@@ -2154,7 +2159,8 @@ export default class App extends Component {
 		// split). CTCP messages such as /me ACTIONs are sent as-is.
 		let lines = [text];
 		if (!text.startsWith("\x01")) {
-			lines = splitMessage(text, irc.getMaxPrivmsgLen(client.isupport, client.nick, target));
+			// closeFormat may add a byte
+			lines = splitMessage(text, irc.getMaxPrivmsgLen(client.isupport, client.nick, target) - 1).map(closeFormat);
 		}
 
 		for (let line of lines) {
@@ -3000,6 +3006,12 @@ export default class App extends Component {
 			`;
 		}
 
+		// Null until the network is known: it's part of the key.
+		let draftKey = null;
+		if (activeBuffer && activeServer && (activeServer.bouncerNetID || activeServer.name)) {
+			draftKey = this.notifyKey(activeBuffer.server, activeBuffer.name);
+		}
+
 		let app = html`
 			<section
 				id="buffer-list"
@@ -3054,6 +3066,7 @@ export default class App extends Component {
 				ref=${this.composer}
 				client=${activeClient}
 				buffer=${activeBuffer}
+				draftKey=${draftKey}
 				readOnly=${composerReadOnly}
 				onSubmit=${this.handleComposerSubmit}
 				onError=${this.showError}

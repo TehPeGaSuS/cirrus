@@ -2,6 +2,8 @@ import { html, Component, createRef } from "../lib/index.js";
 import Formatter, { FORMAT, FORMAT_CODES_RE } from "./formatter.js";
 import formatMessage from "../lib/format.js";
 import splitMessage from "../lib/split.js";
+import { getDraft, putDraft, addToDraft } from "../lib/drafts.js";
+import debounce from "../lib/debounce.js";
 
 const uploadIcon = html`
 	<svg width="1em" height="1em" viewBox="0 0 24 24"
@@ -39,9 +41,15 @@ function encodeContentDisposition(filename) {
 // Messages that would go out as more than this many IRC lines ask first.
 const LONG_MESSAGE_LINES = 3;
 
+// "/format text" is sent as text, not as a command.
+const FORMAT_COMMAND_RE = /^\/format\s+/i;
+
 export default class Composer extends Component {
 	state = {
 		text: "",
+		// The conversation the text belongs to, see getDerivedStateFromProps.
+		bufferID: null,
+		draftKey: null,
 		uploading: false,
 		dragging: false,
 		formatterOpen: false,
@@ -71,9 +79,34 @@ export default class Composer extends Component {
 	historyNav = new Map();
 	maxHistoryLen = 100;
 
+	// Each conversation keeps its own unsent text.
+	static getDerivedStateFromProps(props, state) {
+		let bufferID = props.buffer?.id ?? null;
+		let draftKey = props.draftKey ?? null;
+		if (bufferID === state.bufferID) {
+			if (draftKey === state.draftKey) {
+				return null;
+			}
+			// The network just became known: its saved draft can be loaded.
+			return { draftKey, text: state.text || getDraft(bufferID, draftKey) };
+		}
+		let text = "";
+		if (state.bufferID !== null) {
+			putDraft(state.bufferID, state.draftKey, state.text);
+		} else {
+			text = state.text;
+		}
+		if (!text && bufferID !== null) {
+			text = getDraft(bufferID, draftKey);
+		}
+		return { bufferID, draftKey, text, suggest: null, historyOpen: false, longPrompt: null };
+	}
+
 	constructor(props) {
 		super(props);
 
+		this.saveDraft = this.saveDraft.bind(this);
+		this.saveDraftSoon = debounce(this.saveDraft, 500);
 		this.handleInput = this.handleInput.bind(this);
 		this.handleSubmit = this.handleSubmit.bind(this);
 		this.handleInputKeyDown = this.handleInputKeyDown.bind(this);
@@ -112,6 +145,18 @@ export default class Composer extends Component {
 		}
 	}
 
+	saveDraft() {
+		let { bufferID, draftKey, text } = this.state;
+		if (bufferID !== null && !this.unmounted) {
+			putDraft(bufferID, draftKey, text);
+		}
+	}
+
+	setText(text) {
+		this.pendingCaret = text.length;
+		this.setState({ text });
+	}
+
 	pushHistory(id, text) {
 		let history = this.history.get(id);
 		if (!history) {
@@ -133,8 +178,9 @@ export default class Composer extends Component {
 
 		// Long text (a paste, several lines): ask before flooding the
 		// channel with many lines, IRCCloud style.
-		if (this.props.confirmLongMessages && !text.startsWith("/") && this.props.maxLen) {
-			let count = splitMessage(text, this.props.maxLen).length;
+		let isText = !text.startsWith("/") || FORMAT_COMMAND_RE.test(text);
+		if (this.props.confirmLongMessages && isText && this.props.maxLen) {
+			let count = splitMessage(text.replace(FORMAT_COMMAND_RE, ""), this.props.maxLen).length;
 			if (count > LONG_MESSAGE_LINES) {
 				this.setState({ longPrompt: { count }, formatterOpen: false, suggest: null });
 				return;
@@ -147,18 +193,20 @@ export default class Composer extends Component {
 	sendText(text) {
 		// Sending a message implies "done" typing.
 		this.lastTypingSent = 0;
-		this.props.onSubmit(text);
 		if (this.props.buffer && text.trim()) {
 			this.pushHistory(this.props.buffer.id, text);
 		}
+		// Before onSubmit: a command may put new text in the input (/boast)
+		// or switch to another conversation.
 		this.setState({ text: "", formatterOpen: false, suggest: null, historyOpen: false, longPrompt: null });
+		this.props.onSubmit(text);
 	}
 
 	// Uploads the text as a .txt file to the bouncer and sends the link.
 	async uploadTextAndSend() {
-		let text = this.state.text;
+		let { text, bufferID, draftKey } = this.state;
 		this.setState({ longPrompt: null, uploading: true });
-		let file = new File([text], "message.txt", { type: "text/plain;charset=utf-8" });
+		let file = new File([text.replace(FORMAT_COMMAND_RE, "")], "message.txt", { type: "text/plain;charset=utf-8" });
 		let url;
 		try {
 			url = await this.uploadFile(file, new AbortController().signal);
@@ -168,8 +216,13 @@ export default class Composer extends Component {
 		} finally {
 			this.setState({ uploading: false });
 		}
-		if (this.props.buffer) {
-			this.pushHistory(this.props.buffer.id, text);
+		if (bufferID !== null) {
+			this.pushHistory(bufferID, text);
+		}
+		if (this.state.bufferID !== bufferID) {
+			// The user went elsewhere: don't send it to the wrong place.
+			putDraft(bufferID, draftKey, url.toString());
+			return;
 		}
 		this.props.onSubmit(url.toString());
 		this.setState({ text: "" });
@@ -373,8 +426,11 @@ export default class Composer extends Component {
 		el.style.overflowY = el.scrollHeight + extra > max + 1 ? "auto" : "hidden";
 	}
 
-	componentDidUpdate() {
+	componentDidUpdate(prevProps, prevState) {
 		this.autoGrow();
+		if (this.state.text !== prevState.text) {
+			this.saveDraftSoon();
+		}
 		if (this.pendingCaret !== null && this.textInput.current) {
 			this.textInput.current.setSelectionRange(this.pendingCaret, this.pendingCaret);
 			this.pendingCaret = null;
@@ -588,6 +644,7 @@ export default class Composer extends Component {
 			this.uploadAbortController = new AbortController();
 		}
 		let signal = this.uploadAbortController.signal;
+		let { bufferID, draftKey } = this.state;
 		this.uploadCount++;
 		this.setState({ uploading: true });
 
@@ -610,6 +667,12 @@ export default class Composer extends Component {
 				this.uploadAbortController = null;
 				this.setState({ uploading: false });
 			}
+		}
+
+		if (this.state.bufferID !== bufferID && bufferID !== null) {
+			// The links go to the conversation the files were sent from.
+			addToDraft(bufferID, draftKey, urls.join(" "));
+			return;
 		}
 
 		this.setState((state) => {
@@ -803,12 +866,18 @@ export default class Composer extends Component {
 		document.addEventListener("click", this.handleDocumentClick);
 		window.addEventListener("keydown", this.handleWindowKeyDown);
 		window.addEventListener("paste", this.handleWindowPaste);
+		window.addEventListener("pagehide", this.saveDraft);
+		document.addEventListener("visibilitychange", this.saveDraft);
+		this.autoGrow();
 	}
 
 	componentWillUnmount() {
 		document.removeEventListener("click", this.handleDocumentClick);
 		window.removeEventListener("keydown", this.handleWindowKeyDown);
 		window.removeEventListener("paste", this.handleWindowPaste);
+		window.removeEventListener("pagehide", this.saveDraft);
+		document.removeEventListener("visibilitychange", this.saveDraft);
+		this.unmounted = true;
 	}
 
 	focus() {

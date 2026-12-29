@@ -1,6 +1,8 @@
 import * as irc from "./lib/irc.js";
-import { SERVER_BUFFER, BufferType, Unread } from "./state.js";
+import { SERVER_BUFFER, BufferType, ServerStatus, Unread } from "./state.js";
 import { formatBanMask } from "./lib/usermask.js";
+import { markup, closeFormat } from "./lib/markup.js";
+import slap, { pick } from "./lib/slap.js";
 
 function getActiveClient(app) {
 	let buf = app.state.buffers.get(app.state.activeBuffer);
@@ -131,6 +133,60 @@ function givemode(app, args, mode) {
 	});
 }
 
+function sendAction(app, action) {
+	app.privmsg(getActiveTarget(app), `\x01ACTION ${closeFormat(action)}\x01`);
+}
+
+function plural(n, noun) {
+	return `${n} ${noun}${n === 1 ? "" : "s"}`;
+}
+
+// How much IRC there is in here, like WeeChat's weestats.py. Only counts,
+// never names, and only what's true right now: connected networks and
+// channels we're in.
+function countStats(app) {
+	let { servers, buffers, bouncerNetworks } = app.state;
+	let networks = 0, opers = 0, channels = 0, ops = 0, queries = 0;
+	let connected = new Set();
+	for (let [id, server] of servers) {
+		if (server.status !== ServerStatus.REGISTERED) {
+			continue;
+		}
+		if (server.bouncerNetID) {
+			let network = bouncerNetworks.get(server.bouncerNetID);
+			if (network && network.state !== "connected") {
+				continue;
+			}
+		} else if (server.isBouncer) {
+			continue; // not a network
+		}
+		connected.add(id);
+		networks++;
+		let client = app.clients.get(id);
+		if (client && server.users.get(client.nick)?.operator) {
+			opers++;
+		}
+	}
+	for (let buf of buffers.values()) {
+		if (!connected.has(buf.server)) {
+			continue;
+		}
+		if (buf.type === BufferType.NICK) {
+			queries++;
+		} else if (buf.type === BufferType.CHANNEL && buf.joined) {
+			channels++;
+			let client = app.clients.get(buf.server);
+			let prefixes = (servers.get(buf.server).membershipModes || []).map((membership) => membership.prefix);
+			let mine = buf.members.get(client.nick) || "";
+			// Operator or higher (admin, owner…)
+			if (prefixes.slice(0, prefixes.indexOf("@") + 1).some((prefix) => mine.includes(prefix))) {
+				ops++;
+			}
+		}
+	}
+	return { networks, opers, channels, ops, queries };
+}
+
 const commands = [
 	{
 		name: "away",
@@ -145,6 +201,24 @@ const commands = [
 		},
 	},
 	ban,
+	{
+		name: "boast",
+		description: "Count your networks, channels and conversations into the message box",
+		execute: (app, args) => {
+			let { networks, opers, channels, ops, queries } = countStats(app);
+			let parts = [plural(networks, "network")];
+			if (channels > 0) {
+				parts.push(plural(channels, "channel") + (ops > 0 ? ` (op in ${ops})` : ""));
+			}
+			if (queries > 0) {
+				parts.push(plural(queries, "private conversation"));
+			}
+			if (opers > 0) {
+				parts.push(`IRC operator on ${plural(opers, "network")}`);
+			}
+			app.composer.current?.setText("Cirrus: " + parts.join(", "));
+		},
+	},
 	{
 		name: "ignore",
 		usage: "[nick|mask]",
@@ -214,6 +288,23 @@ const commands = [
 		},
 	},
 	{
+		name: "format",
+		usage: "<text>",
+		description: "Send text with formatting: __bold__, _italic_, ~~strikethrough~~, `monospace`, ||spoiler||",
+		execute: (app, args) => {
+			let text = args.join(" ");
+			if (!text.trim()) {
+				throw new Error("Missing text");
+			}
+			// Sent as text; only /me works inside it
+			if (/^\/me /i.test(text)) {
+				sendAction(app, markup(text.slice("/me ".length)));
+			} else {
+				app.privmsg(getActiveTarget(app), markup(text));
+			}
+		},
+	},
+	{
 		name: "help",
 		description: "Show help menu",
 		execute: (app, args) => {
@@ -262,10 +353,7 @@ const commands = [
 		usage: "<action>",
 		description: "Send an action message to the current buffer",
 		execute: (app, args) => {
-			let action = args.join(" ");
-			let target = getActiveTarget(app);
-			let text = `\x01ACTION ${action}\x01`;
-			app.privmsg(target, text);
+			sendAction(app, args.join(" "));
 		},
 	},
 	{
@@ -411,6 +499,39 @@ const commands = [
 			}
 			client.send({ command: "SETNAME", params: [newRealname] });
 			// TODO: save to local storage
+		},
+	},
+	{
+		name: "shrug",
+		usage: "[text]",
+		description: "Send ¯\\_(ツ)_/¯, after any text",
+		execute: (app, args) => {
+			app.privmsg(getActiveTarget(app), [...args, "¯\\_(ツ)_/¯"].join(" ").trim());
+		},
+	},
+	{
+		name: "slap",
+		usage: "<nick>",
+		description: "Slap someone with a random phrase",
+		execute: (app, args) => {
+			let buf = app.state.buffers.get(app.state.activeBuffer);
+			if (!buf || buf.type === BufferType.SERVER) {
+				throw new Error("Not in a user or channel buffer");
+			}
+			let nick = args[0] || (buf.type === BufferType.NICK ? buf.name : "");
+			if (!nick) {
+				throw new Error("Missing nick");
+			}
+			let client = getActiveClient(app);
+			let others = [...buf.members.keys()].filter((name) => {
+				return !client.isMyNick(name) && name.toLowerCase() !== nick.toLowerCase();
+			});
+			sendAction(app, slap({
+				nick,
+				me: client.nick,
+				channel: buf.type === BufferType.CHANNEL ? buf.name : "",
+				randnick: others.length > 0 ? pick(others) : "",
+			}));
 		},
 	},
 	{

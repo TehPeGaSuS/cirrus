@@ -1,7 +1,7 @@
 import { html, Component, createContext } from "../lib/index.js";
 import linkify from "../lib/linkify.js";
 import formatMessage from "../lib/format.js";
-import Previews from "./previews.js";
+import MessageText from "./message-text.js";
 import * as irc from "../lib/irc.js";
 import { strip as stripANSI } from "../lib/ansi.js";
 import { describeNumeric } from "../lib/numerics.js";
@@ -284,8 +284,7 @@ class LogLine extends Component {
 					content = html`<i>This message has been deleted.</i>`;
 				} else {
 					content = html`
-						${formatMessage(text, onChannelClick, buf.members)}
-						<${Previews} text=${text} filehost=${server.filehost}/>
+						<${MessageText} text=${text} filehost=${server.filehost} members=${buf.members} onChannelClick=${onChannelClick}/>
 					`;
 					lineClass += " talk";
 				}

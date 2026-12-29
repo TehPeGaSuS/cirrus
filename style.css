@@ -1551,6 +1551,42 @@ html[data-no-mention-colors] #buffer .mention {
 	font-variant-numeric: tabular-nums;
 }
 
+/* Spoilers (components/spoiler.js): hidden whatever colours the sender used,
+ * also with "Format colours" off. */
+.spoiler {
+	cursor: pointer;
+	border-radius: 3px;
+	color: #fff;
+	background: #555;
+}
+.spoiler:focus-visible {
+	outline: 2px solid var(--main-color);
+	outline-offset: 1px;
+}
+/* The ID that matches nothing only raises the specificity above the colour
+ * rules for messages. */
+:is(html, #a#a) .spoiler .spoiler-text,
+:is(html, #a#a) .spoiler .spoiler-text * {
+	color: inherit;
+	background: none;
+}
+.spoiler:not(.shown) {
+	color: transparent;
+	background: #000;
+}
+:is(html, #a#a) .spoiler:not(.shown) .spoiler-text * {
+	pointer-events: none;
+	text-decoration-color: transparent;
+}
+:is(html[data-theme="dark"], html[data-palette]) .spoiler:not(.shown) {
+	background: #888;
+}
+@media (prefers-color-scheme: dark) {
+	html:not([data-theme]) .spoiler:not(.shown) {
+		background: #888;
+	}
+}
+
 /* Composer formatting button, panel (components/formatter.js) and preview. */
 #composer-format {
 	flex: 0 0 auto;
@@ -1622,6 +1658,11 @@ html[data-no-mention-colors] #buffer .mention {
 .formatter-style.i { font-style: italic; font-family: Georgia, serif; }
 .formatter-style.u { text-decoration: underline; }
 .formatter-style.s { text-decoration: line-through; }
+.formatter-style.m { font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; }
+.formatter-style.r {
+	background: var(--main-color);
+	color: var(--main-background);
+}
 .formatter-tabs {
 	display: flex;
 	margin-left: auto;

@@ -7,6 +7,8 @@ export const FORMAT = {
 	italic: "\x1D",
 	underline: "\x1F",
 	strike: "\x1E",
+	mono: "\x11",
+	reverse: "\x16",
 	color: "\x03",
 	reset: "\x0F",
 };
@@ -67,6 +69,8 @@ export default class Formatter extends Component {
 					${styleButton("italic", "I", "Italic (Ctrl+I)", "i")}
 					${styleButton("underline", "U", "Underline (Ctrl+U)", "u")}
 					${styleButton("strike", "S", "Strikethrough", "s")}
+					${styleButton("mono", "M", "Monospace", "m")}
+					${styleButton("reverse", "R", "Reverse colours", "r")}
 					${styleButton("reset", "⌀", "Clear formatting (Ctrl+O)", "reset")}
 					<div class="formatter-tabs" role="tablist">
 						<button type="button" role="tab" aria-selected=${this.state.target === "fg"}
