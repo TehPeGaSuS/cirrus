@@ -2,6 +2,7 @@ import * as irc from "../lib/irc.js";
 import splitMessage from "../lib/split.js";
 import { closeFormat } from "../lib/markup.js";
 import { clearDrafts } from "../lib/drafts.js";
+import { hideSpoilers } from "../lib/format.js";
 import { matchesMask, normalizeIgnoreMask } from "../lib/usermask.js";
 import { getBanMask } from "../commands.js";
 import contextMenu from "../menus.js";
@@ -35,7 +36,6 @@ import Composer from "./composer.js";
 import ScrollManager from "./scroll-manager.js";
 import Dialog from "./dialog.js";
 import { html, Component, createRef } from "../lib/index.js";
-import { strip as stripANSI } from "../lib/ansi.js";
 import { SERVER_BUFFER, BufferType, ReceiptType, ServerStatus, Unread, BufferEventsDisplayMode, State, getServerName, receiptFromMessage, isReceiptBefore, isMessageBeforeReceipt, SettingsContext } from "../state.js";
 import commands from "../commands.js";
 import { setup as setupKeybindings } from "../keybindings.js";
@@ -722,11 +722,12 @@ export default class App extends Component {
 			}
 
 			let server = this.state.servers.get(buf.server);
-			if (buf.type === BufferType.NICK && !server.users.has(buf.name)) {
+			let isConnected = server.status === ServerStatus.REGISTERED;
+			if (isConnected && buf.type === BufferType.NICK && !server.users.has(buf.name)) {
 				this.whoUserBuffer(buf.name, buf.server);
 			}
 
-			if (buf.type === BufferType.CHANNEL && !buf.hasInitialWho) {
+			if (isConnected && buf.type === BufferType.CHANNEL && !buf.hasInitialWho) {
 				this.whoChannelBuffer(buf.name, buf.server);
 			}
 
@@ -1053,7 +1054,7 @@ export default class App extends Component {
 					title += " in " + bufName;
 				}
 				let notif = showNotification(title, {
-					body: stripANSI(text),
+					body: hideSpoilers(text),
 					requireInteraction: true,
 					tag: "msg,server=" + serverID + ",from=" + msg.prefix.name + ",to=" + bufName,
 					data: { bufferName: bufName, message: msg },
@@ -1555,7 +1556,7 @@ export default class App extends Component {
 			if (client.isMyNick(msg.prefix.name)) {
 				this.syncBufferUnread(serverID, channel);
 			}
-			if (channel === this.switchToChannel) {
+			if (channel === this.switchToChannel && client.isMyNick(msg.prefix.name)) {
 				this.switchBuffer({ server: serverID, name: channel });
 				this.switchToChannel = null;
 			}
@@ -1797,14 +1798,15 @@ export default class App extends Component {
 		// Disconnect previous server, if any
 		let activeBuffer = this.state.buffers.get(this.state.activeBuffer);
 		if (activeBuffer) {
-			this.close(activeBuffer.server);
+			// Most likely a failed attempt, such as a mistyped password
+			this.close(activeBuffer.server, { keepDrafts: true });
 		}
 
 		this.connect(connectParams);
 	}
 
-	handleChannelClick(event) {
-		let handled = this.openURL(event.target.href);
+	handleChannelClick(event, serverID) {
+		let handled = this.openURL(event.target.href, serverID);
 		if (handled) {
 			event.preventDefault();
 		}
@@ -1819,7 +1821,24 @@ export default class App extends Component {
 		return null;
 	}
 
-	openURL(url) {
+	// The server an irc:// URL is about, or null if we don't have it. Without
+	// a host, it's defaultServerID or the active one.
+	findServerByURL(url, defaultServerID) {
+		if (!url.host) {
+			return defaultServerID || State.getActiveServerID(this.state);
+		}
+		let bouncerNetID = this.findBouncerNetIDByHost(splitHostPort(url.host).host);
+		if (bouncerNetID) {
+			for (let [id, server] of this.state.servers) {
+				if (server.bouncerNetID === bouncerNetID) {
+					return id;
+				}
+			}
+		}
+		return null;
+	}
+
+	openURL(url, defaultServerID) {
 		if (typeof url === "string") {
 			url = irc.parseURL(url);
 		}
@@ -1829,12 +1848,9 @@ export default class App extends Component {
 
 		let { host, port } = splitHostPort(url.host);
 
-		let serverID;
-		if (!url.host) {
-			serverID = State.getActiveServerID(this.state);
-		} else {
-			let bouncerNetID = this.findBouncerNetIDByHost(host);
-			if (!bouncerNetID) {
+		let serverID = this.findServerByURL(url, defaultServerID);
+		if (!serverID && url.host) {
+			if (!this.findBouncerNetIDByHost(host)) {
 				// Open dialog to create network if bouncer
 				let client = this.clients.values().next().value;
 				if (!client || !client.caps.enabled.has("soju.im/bouncer-networks")) {
@@ -1847,13 +1863,6 @@ export default class App extends Component {
 				}
 				this.openDialog("network", { params, autojoin: url.entity });
 				return true;
-			}
-
-			for (let [id, server] of this.state.servers) {
-				if (server.bouncerNetID === bouncerNetID) {
-					serverID = id;
-					break;
-				}
 			}
 		}
 		if (!serverID) {
@@ -1927,7 +1936,14 @@ export default class App extends Component {
 		let menu = contextMenu(this, event);
 		if (menu) {
 			event.preventDefault();
-			this.contextMenu.current?.open({ ...menu, x: event.clientX, y: event.clientY });
+			let onSelect = (action) => {
+				try {
+					menu.onSelect(action);
+				} catch (err) {
+					this.showError(err); // e.g. disconnected
+				}
+			};
+			this.contextMenu.current?.open({ ...menu, onSelect, x: event.clientX, y: event.clientY });
 		}
 	}
 
@@ -2131,8 +2147,12 @@ export default class App extends Component {
 		}
 
 		let client = this.clients.get(serverID);
+		let existing = State.getBuffer(this.state, { server: serverID, name: target });
 		if (client.isServer(target)) {
 			this.switchBuffer({ server: serverID });
+		} else if (existing && existing.joined) {
+			// The server wouldn't answer a JOIN
+			this.switchBuffer(existing.id);
 		} else if (client.isChannel(target)) {
 			this.switchToChannel = target;
 			client.join(target, password).catch((err) => {
@@ -2145,7 +2165,7 @@ export default class App extends Component {
 		}
 	}
 
-	close(id) {
+	close(id, { keepDrafts = false } = {}) {
 		let buf = State.getBuffer(this.state, id);
 		if (!buf) {
 			return;
@@ -2204,8 +2224,10 @@ export default class App extends Component {
 			if (isFirstServer) {
 				store.autoconnect.put(null);
 				// Leave nothing behind on a shared computer
-				this.composer.current?.setText("");
-				clearDrafts();
+				if (!keepDrafts) {
+					this.composer.current?.setText("");
+					clearDrafts();
+				}
 			}
 			break;
 		case BufferType.CHANNEL:
@@ -2293,6 +2315,16 @@ export default class App extends Component {
 		client.send(msg);
 	}
 
+	// /me, as one message per line, also split to fit the server's limit.
+	sendAction(target, action) {
+		let client = this.clients.get(State.getActiveServerID(this.state));
+		let overhead = "\x01ACTION \x01".length + 1; // closeFormat may add a byte
+		let maxLen = irc.getMaxPrivmsgLen(client.isupport, client.nick, target) - overhead;
+		for (let line of splitMessage(action, maxLen)) {
+			this.privmsg(target, `\x01ACTION ${closeFormat(line)}\x01`);
+		}
+	}
+
 	privmsg(target, text) {
 		if (target === SERVER_BUFFER) {
 			this.showError("Cannot send message in server buffer");
@@ -2301,6 +2333,9 @@ export default class App extends Component {
 
 		let serverID = State.getActiveServerID(this.state);
 		let client = this.clients.get(serverID);
+		if (!client || client.status !== Client.Status.REGISTERED) {
+			throw new Error("Not connected: the message wasn't sent");
+		}
 
 		// Split into lines that fit the server's line length (soju doesn't
 		// split). CTCP messages such as /me ACTIONs are sent as-is.
@@ -3002,9 +3037,10 @@ export default class App extends Component {
 						nick=${dialogData.nick}
 						replies=${dialogData.replies}
 						memberships=${server?.membershipModes}
+						chanTypes=${client ? client.isupport.chanTypes() : "#"}
 						onChannelClick=${(event) => {
 							this.dismissDialog();
-							this.handleChannelClick(event);
+							this.handleChannelClick(event, dialogData.serverID);
 						}}
 						onJoin=${openFromCard}
 						onMessage=${client && !client.isMyNick(dialogData.nick) ? openFromCard : null}

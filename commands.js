@@ -1,7 +1,7 @@
 import * as irc from "./lib/irc.js";
 import { SERVER_BUFFER, BufferType, ServerStatus, Unread } from "./state.js";
 import { formatBanMask } from "./lib/usermask.js";
-import { markup, closeFormat } from "./lib/markup.js";
+import { markup } from "./lib/markup.js";
 import slap, { pick } from "./lib/slap.js";
 
 function getActiveClient(app) {
@@ -131,7 +131,7 @@ function givemode(app, args, mode) {
 }
 
 function sendAction(app, action) {
-	app.privmsg(getActiveTarget(app), `\x01ACTION ${closeFormat(action)}\x01`);
+	app.sendAction(getActiveTarget(app), action);
 }
 
 function plural(n, noun) {

@@ -12,6 +12,7 @@ export default class ContextMenu extends Component {
 	constructor(props) {
 		super(props);
 		this.close = this.close.bind(this);
+		this.handleResize = this.handleResize.bind(this);
 		this.handleKeyDown = this.handleKeyDown.bind(this);
 		this.handleBackdrop = this.handleBackdrop.bind(this);
 	}
@@ -19,13 +20,13 @@ export default class ContextMenu extends Component {
 	componentDidMount() {
 		document.addEventListener("keydown", this.handleKeyDown);
 		window.addEventListener("blur", this.close);
-		window.addEventListener("resize", this.close);
+		window.addEventListener("resize", this.handleResize);
 	}
 
 	componentWillUnmount() {
 		document.removeEventListener("keydown", this.handleKeyDown);
 		window.removeEventListener("blur", this.close);
-		window.removeEventListener("resize", this.close);
+		window.removeEventListener("resize", this.handleResize);
 	}
 
 	open(menu) {
@@ -49,6 +50,14 @@ export default class ContextMenu extends Component {
 		this.setState({ menu: null });
 	}
 
+	// Not a reason to close: on phones, taking the focus from the message box
+	// hides the keyboard, which resizes the page.
+	handleResize() {
+		if (this.state.menu) {
+			this.place();
+		}
+	}
+
 	// Keep the whole menu on screen: flip left/up near the edges.
 	place() {
 		let el = this.ref.current;
@@ -60,7 +69,9 @@ export default class ContextMenu extends Component {
 		let left = x + width > window.innerWidth - 4 ? x - width : x;
 		let top = Math.min(y, window.innerHeight - height - 4);
 		this.setState({ left: Math.max(4, left), top: Math.max(4, top), ready: true }, () => {
-			el.querySelector("button")?.focus({ preventScroll: true });
+			if (!el.contains(document.activeElement)) {
+				el.querySelector("button")?.focus({ preventScroll: true });
+			}
 		});
 	}
 

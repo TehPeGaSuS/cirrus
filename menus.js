@@ -40,7 +40,30 @@ function getActiveBuffer(app) {
 	return app.state.buffers.get(app.state.activeBuffer);
 }
 
-function selectionMenu(app, text) {
+// The selected text, with hidden spoilers replaced: they're only hidden by
+// CSS, so the browser includes them.
+function selectionForQuote(selection) {
+	let nodes = [];
+	for (let el of document.querySelectorAll("#buffer .spoiler:not(.shown)")) {
+		if (!selection.containsNode(el, true)) {
+			continue;
+		}
+		let walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+		let isFirst = true;
+		while (walker.nextNode()) {
+			nodes.push([walker.currentNode, walker.currentNode.data]);
+			walker.currentNode.data = isFirst ? "[spoiler]" : "";
+			isFirst = false;
+		}
+	}
+	let text = selection.toString();
+	nodes.forEach(([node, data]) => {
+		node.data = data;
+	});
+	return text;
+}
+
+function selectionMenu(app, text, quote) {
 	let items = [["copy", "Copy"]];
 	if (getActiveBuffer(app).type !== BufferType.SERVER) {
 		items.push(["quote", "Quote"]);
@@ -51,7 +74,7 @@ function selectionMenu(app, text) {
 			if (action === "copy") {
 				copyText(app, text);
 			} else {
-				app.composer.current?.insertQuote(oneLine(text));
+				app.composer.current?.insertQuote(oneLine(quote));
 			}
 		},
 	};
@@ -86,10 +109,25 @@ function nickMenu(app, nick) {
 	};
 }
 
-// A #channel in a message or the topic
-function channelLinkMenu(app, name) {
-	let buf = getActiveBuffer(app);
-	let existing = State.getBuffer(app.state, { server: buf.server, name });
+// A #channel in a message or the topic, or an irc:// link to one, which may be
+// on another network
+function channelLinkMenu(app, href, url) {
+	let name = url.entity;
+	let server = app.findServerByURL(url);
+	if (!server) {
+		return {
+			title: name,
+			items: [["open-url", "Open link"], ["copy-link", "Copy link"]],
+			onSelect: (action) => {
+				if (action === "copy-link") {
+					copyText(app, href);
+				} else if (!app.openURL(href)) {
+					window.location.href = href;
+				}
+			},
+		};
+	}
+	let existing = State.getBuffer(app.state, { server, name });
 	let joined = existing && existing.joined;
 	return {
 		title: name,
@@ -100,7 +138,7 @@ function channelLinkMenu(app, name) {
 				app.switchBuffer(existing.id);
 				break;
 			case "join":
-				app.open(name, buf.server);
+				app.open(name, server);
 				break;
 			case "copy":
 				copyText(app, name);
@@ -394,7 +432,7 @@ export default function contextMenu(app, event) {
 	} else if (log && !selection.isCollapsed && selection.containsNode(target, true)) {
 		let text = selection.toString().trim();
 		if (text) {
-			return selectionMenu(app, text);
+			return selectionMenu(app, text, selectionForQuote(selection));
 		}
 	}
 
@@ -412,7 +450,7 @@ export default function contextMenu(app, event) {
 	}
 	let ircURL = href ? irc.parseURL(href) : null;
 	if (ircURL && ircURL.entity && ircURL.enttype !== "user") {
-		return channelLinkMenu(app, ircURL.entity);
+		return channelLinkMenu(app, href, ircURL);
 	}
 
 	if (topic) {

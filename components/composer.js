@@ -216,7 +216,18 @@ export default class Composer extends Component {
 		// Before onSubmit: a command may put new text in the input (/boast)
 		// or switch to another conversation.
 		this.setState({ text: "", formatterOpen: false, suggest: null, historyOpen: false, longPrompt: null });
-		this.props.onSubmit(text);
+		this.submit(text);
+	}
+
+	// Gives the text back if it can't be sent, e.g. while disconnected.
+	submit(text) {
+		try {
+			this.props.onSubmit(text);
+		} catch (err) {
+			this.pendingCaret = text.length;
+			this.setState({ text });
+			this.props.onError(err);
+		}
 	}
 
 	// Uploads the text as a .txt file to the bouncer and sends the link.
@@ -241,8 +252,8 @@ export default class Composer extends Component {
 			putDraft(bufferID, draftKey, url.toString());
 			return;
 		}
-		this.props.onSubmit(url.toString());
 		this.setState({ text: "" });
+		this.submit(url.toString());
 	}
 
 	// Cycle through this buffer's input history on Up/Down. While

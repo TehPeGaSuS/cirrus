@@ -68,14 +68,18 @@ function parse(replies) {
 }
 
 // Grouped by the highest rank the user has in each: [[label, names]...]
-function groupChannels(channels, prefixes) {
+function groupChannels(channels, prefixes, chanTypes) {
+	// UnrealIRCd shows IRC operators "?" before secret channels and "!" before
+	// ones the user hides
+	let isMark = (c) => prefixes.includes(c) || ((c === "?" || c === "!") && !chanTypes.includes(c));
 	let groups = new Map(RANKS.map(([, label]) => [label, []]));
 	for (let name of channels) {
 		let i = 0;
-		while (prefixes.includes(name[i])) {
+		// "&" can be both a prefix and the start of a channel's name
+		while (isMark(name[i]) && (isMark(name[i + 1]) || chanTypes.includes(name[i + 1]))) {
 			i++;
 		}
-		let rank = i > 0 ? name[0] : "";
+		let rank = [...name.slice(0, i)].find((c) => prefixes.includes(c)) || "";
 		let label = RANKS.find(([prefix]) => prefix === rank)?.[1] || `${rank} in`;
 		if (!groups.has(label)) {
 			groups.set(label, []);
@@ -89,7 +93,7 @@ function Section({ title, children }) {
 	return html`<section><h3>${title}</h3><div>${children}</div></section>`;
 }
 
-export default function WhoisCard({ nick, replies, memberships, onChannelClick, onJoin, onMessage }) {
+export default function WhoisCard({ nick, replies, memberships, chanTypes, onChannelClick, onJoin, onMessage }) {
 	let w = parse(replies);
 	if (!w.nick) {
 		return html`<div class="whois-card"><p>There's nobody called ${nick} here right now.</p></div>`;
@@ -122,7 +126,7 @@ export default function WhoisCard({ nick, replies, memberships, onChannelClick, 
 					${w.facts.map((fact) => html`<p>${w.nick} ${formatMessage(fact, onChannelClick)}</p>`)}
 				</section>
 			` : null}
-			${groupChannels(w.channels, prefixes).map(([label, names]) => html`
+			${groupChannels(w.channels, prefixes, chanTypes).map(([label, names]) => html`
 				<${Section} title=${label}>
 					<ul class="whois-channels">
 						${names.map((name) => html`
