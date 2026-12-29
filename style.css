@@ -240,7 +240,14 @@ button.danger:hover {
 	min-height: 0;
 }
 
-#buffer-list > .buffer-list-inner > ul {
+.network-list-area {
+	position: relative;
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-height: 0;
+}
+#buffer-list .network-list {
 	list-style-type: none;
 	margin: 0;
 	padding: 0;
@@ -2643,4 +2650,129 @@ html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-ran
 }
 .channel-modes-arg input {
 	width: 9em;
+}
+
+/* A mention is scrolled out of view in the channel list */
+.mention-edge,
+html[data-theme="cloud"] .mention-edge {
+	position: absolute;
+	left: 0;
+	right: 0;
+	z-index: 1;
+	height: 5px;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: var(--red);
+}
+.mention-edge.above {
+	top: 0;
+}
+.mention-edge.below {
+	bottom: 0;
+}
+@media (pointer: coarse) {
+	.mention-edge,
+	html[data-theme="cloud"] .mention-edge {
+		height: 12px;
+	}
+}
+
+/* Find bar (Ctrl+F) */
+#buffer-header {
+	position: relative;
+}
+.search-bar {
+	position: absolute;
+	top: calc(100% + 6px);
+	right: 16px;
+	z-index: 20;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	box-sizing: border-box;
+	max-width: calc(100vw - 16px);
+	padding: 4px 6px;
+	border: 1px solid var(--expander-background, #b5b5b5);
+	border-radius: 6px;
+	background: var(--main-background);
+	color: var(--main-color);
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+.search-bar input {
+	flex: 1 1 14em;
+	min-width: 0;
+}
+.search-bar .search-status {
+	min-width: 5.5em;
+	font-size: 0.85em;
+	opacity: 0.75;
+	text-align: center;
+}
+.search-bar button {
+	all: unset;
+	padding: 0 6px;
+	cursor: pointer;
+	font-size: 1.1em;
+}
+.search-bar button:focus-visible {
+	outline: 2px solid currentColor;
+}
+.search-bar button:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+.search-bar .search-history {
+	font-size: 0.9em;
+	text-decoration: underline;
+}
+@media (max-width: 640px) {
+	.search-bar {
+		right: 8px;
+	}
+}
+::highlight(search-hit) {
+	background-color: rgba(255, 200, 0, 0.35);
+}
+::highlight(search-current) {
+	background-color: #ff9800;
+	color: black;
+}
+
+/* Search results and the highlights window */
+.history-search {
+	display: flex;
+	gap: 6px;
+}
+.history-search input {
+	flex: 1;
+	min-width: 0;
+}
+.message-hits {
+	list-style: none;
+	margin: 8px 0;
+	padding: 0;
+}
+.message-hits button {
+	all: unset;
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	padding: 6px 8px;
+	border-radius: 6px;
+	cursor: pointer;
+	overflow-wrap: anywhere;
+}
+.message-hits button:hover,
+.message-hits button:focus-visible {
+	background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.message-hits small {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	opacity: 0.7;
+}
+#buffer .logline.jump-target {
+	background-color: rgba(255, 200, 0, 0.35);
 }

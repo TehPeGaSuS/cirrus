@@ -1,6 +1,6 @@
 import * as irc from "../lib/irc.js";
 import { strip as stripANSI } from "../lib/ansi.js";
-import { html } from "../lib/index.js";
+import { html, Component, createRef } from "../lib/index.js";
 import { BufferType, Unread, ServerStatus, getBufferURL, getServerName } from "../state.js";
 
 function UnreadBadge(props) {
@@ -129,63 +129,132 @@ function NetworkGroup(props) {
 	`;
 }
 
-export default function BufferList(props) {
-	// Buffers are already sorted with each network's server buffer first,
-	// followed by that network's channels/queries (see compareBuffers in
-	// state.js): group consecutive buffers sharing the same server into
-	// per-network sections instead of one flat list.
-	let groups = [];
-	for (let buf of props.buffers.values()) {
-		let lastGroup = groups[groups.length - 1];
-		if (!lastGroup || lastGroup.server !== buf.server) {
-			groups.push({ server: buf.server, buffers: [] });
-			lastGroup = groups[groups.length - 1];
-		}
-		lastGroup.buffers.push(buf);
+export default class BufferList extends Component {
+	list = createRef();
+	state = { above: false, below: false };
+
+	constructor(props) {
+		super(props);
+		this.checkMentions = this.checkMentions.bind(this);
+		this.resizeObserver = new ResizeObserver(this.checkMentions);
 	}
 
-	let items = groups.map((group) => {
-		let server = props.servers.get(group.server);
+	componentDidMount() {
+		this.resizeObserver.observe(this.list.current);
+		this.checkMentions();
+	}
 
-		let bouncerNetwork = null;
-		if (server.bouncerNetID) {
-			bouncerNetwork = props.bouncerNetworks.get(server.bouncerNetID);
+	componentDidUpdate() {
+		this.checkMentions();
+	}
+
+	componentWillUnmount() {
+		this.resizeObserver.disconnect();
+	}
+
+	// Conversations with an unread mention scrolled out of view, top to
+	// bottom. One is out of view when more than half of it is.
+	hiddenMentions() {
+		let list = this.list.current;
+		let box = list.getBoundingClientRect();
+		let above = [], below = [];
+		for (let item of list.querySelectorAll("li.unread-highlight:not(.muted)")) {
+			let rect = item.getBoundingClientRect();
+			let middle = (rect.top + rect.bottom) / 2;
+			if (middle < box.top) {
+				above.push(item);
+			} else if (middle > box.bottom) {
+				below.push(item);
+			}
+		}
+		return { above, below };
+	}
+
+	checkMentions() {
+		let hidden = this.hiddenMentions();
+		let above = hidden.above.length > 0, below = hidden.below.length > 0;
+		if (above !== this.state.above || below !== this.state.below) {
+			this.setState({ above, below });
+		}
+	}
+
+	// A red line at the edge of the list; a click scrolls to the nearest one.
+	mentionEdge(side) {
+		if (!this.state[side]) {
+			return null;
+		}
+		let handleClick = () => {
+			let items = this.hiddenMentions()[side];
+			let nearest = side === "above" ? items[items.length - 1] : items[0];
+			nearest?.scrollIntoView({ block: "center", behavior: "smooth" });
+		};
+		let label = side === "above" ? "Unread mention above" : "Unread mention below";
+		return html`<button type="button" class="mention-edge ${side}" title=${label} aria-label=${label} onClick=${handleClick}></button>`;
+	}
+
+	render() {
+		let props = this.props;
+		// Buffers are already sorted with each network's server buffer first,
+		// followed by that network's channels/queries (see compareBuffers in
+		// state.js): group consecutive buffers sharing the same server into
+		// per-network sections instead of one flat list.
+		let groups = [];
+		for (let buf of props.buffers.values()) {
+			let lastGroup = groups[groups.length - 1];
+			if (!lastGroup || lastGroup.server !== buf.server) {
+				groups.push({ server: buf.server, buffers: [] });
+				lastGroup = groups[groups.length - 1];
+			}
+			lastGroup.buffers.push(buf);
+		}
+
+		let items = groups.map((group) => {
+			let server = props.servers.get(group.server);
+
+			let bouncerNetwork = null;
+			if (server.bouncerNetID) {
+				bouncerNetwork = props.bouncerNetworks.get(server.bouncerNetID);
+			}
+
+			return html`
+				<${NetworkGroup}
+					key=${group.server}
+					buffers=${group.buffers}
+					server=${server}
+					bouncerNetwork=${bouncerNetwork}
+					activeBuffer=${props.activeBuffer}
+					collapsedNetworks=${props.collapsedNetworks}
+					onBufferClick=${props.onBufferClick}
+					onBufferClose=${props.onBufferClose}
+					onToggleCollapse=${props.onToggleNetworkCollapse}
+					isMuted=${props.isMuted}
+					hideCount=${props.hideCount}
+				/>
+			`;
+		});
+
+		let addNetworkButton = null;
+		if (props.showAddNetwork) {
+			addNetworkButton = html`
+				<button
+					type="button"
+					class="add-network-button"
+					onClick=${props.onAddNetwork}
+				>+ Add network</button>
+			`;
 		}
 
 		return html`
-			<${NetworkGroup}
-				key=${group.server}
-				buffers=${group.buffers}
-				server=${server}
-				bouncerNetwork=${bouncerNetwork}
-				activeBuffer=${props.activeBuffer}
-				collapsedNetworks=${props.collapsedNetworks}
-				onBufferClick=${props.onBufferClick}
-				onBufferClose=${props.onBufferClose}
-				onToggleCollapse=${props.onToggleNetworkCollapse}
-				isMuted=${props.isMuted}
-				hideCount=${props.hideCount}
-			/>
-		`;
-	});
-
-	let addNetworkButton = null;
-	if (props.showAddNetwork) {
-		addNetworkButton = html`
-			<button
-				type="button"
-				class="add-network-button"
-				onClick=${props.onAddNetwork}
-			>+ Add network</button>
+			<div class="buffer-list-inner">
+				<div class="network-list-area">
+					<ul ref=${this.list} onScroll=${this.checkMentions} role="tablist" aria-label="Buffer list" class="network-list">
+						${items}
+					</ul>
+					${this.mentionEdge("above")}
+					${this.mentionEdge("below")}
+				</div>
+				${addNetworkButton}
+			</div>
 		`;
 	}
-
-	return html`
-		<div class="buffer-list-inner">
-			<ul role="tablist" aria-label="Buffer list" class="network-list">
-				${items}
-			</ul>
-			${addNetworkButton}
-		</div>
-	`;
 }

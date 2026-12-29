@@ -31,6 +31,9 @@ import RegisterForm from "./register-form.js";
 import VerifyForm from "./verify-form.js";
 import SettingsForm from "./settings-form.js";
 import BufferSettingsForm from "./buffer-settings-form.js";
+import SearchBar from "./search-bar.js";
+import HistorySearch from "./history-search.js";
+import MessageHits from "./message-hits.js";
 import SwitcherForm from "./switcher-form.js";
 import Composer from "./composer.js";
 import ScrollManager from "./scroll-manager.js";
@@ -70,6 +73,11 @@ const CHATHISTORY_MAX_SIZE = 4000;
 // Messages loaded per conversation on a fresh page load; older ones come
 // in by scrolling up. Keeps connecting fast with hundreds of channels.
 const BACKLOG_PAGE_SIZE = 100;
+const SEARCH_PAGE_SIZE = 50;
+const HIGHLIGHTS_MAX = 200;
+// Going back to a found message loads everything since it, up to this many.
+const JUMP_PAGE_SIZE = 1000;
+const JUMP_MAX_MESSAGES = 5000;
 
 function applyTheme(theme) {
 	let root = document.documentElement;
@@ -290,6 +298,7 @@ export default class App extends Component {
 		loading: true,
 		dialog: null,
 		dialogData: null,
+		search: null, // ID of the buffer the find bar is open in
 		error: null,
 		openPanels: {
 			bufferList: false,
@@ -301,10 +310,12 @@ export default class App extends Component {
 	config = { ...baseConfig };
 	clients = new Map();
 	endOfHistory = new Map();
+	pendingHistory = new Map(); // see loadOlderMessages()
 	receipts = new Map();
 	buffer = createRef();
 	composer = createRef();
 	contextMenu = createRef();
+	searchBar = createRef();
 	pendingWhois = null; // see whois()
 	quietModes = null; // see openChannelModes()
 	switchToChannel = null;
@@ -1462,6 +1473,9 @@ export default class App extends Component {
 		if (irc.findBatchByType(msg, "chathistory")) {
 			return; // Handled by the caller
 		}
+		if (irc.findBatchByType(msg, "soju.im/search") || (msg.command === "FAIL" && msg.params[0] === "SEARCH")) {
+			return; // Shown in the search window
+		}
 
 		if (this.isIgnoredMessage(client, msg)) {
 			return;
@@ -2537,17 +2551,37 @@ export default class App extends Component {
 
 	async handleBufferScrollTop() {
 		let buf = this.state.buffers.get(this.state.activeBuffer);
-		if (!buf || buf.type === BufferType.SERVER) {
-			return;
+		if (buf) {
+			await this.loadOlderMessages(buf);
+		}
+	}
+
+	// Loads the page of history before a conversation's oldest message.
+	// Resolves once it's on screen, to false if there was nothing to load.
+	loadOlderMessages(buf, limit) {
+		// Avoids sending multiple CHATHISTORY commands in parallel
+		let pending = this.pendingHistory.get(buf.id);
+		if (!pending) {
+			pending = this.fetchOlderMessages(buf, limit).finally(() => {
+				this.pendingHistory.delete(buf.id);
+			});
+			this.pendingHistory.set(buf.id, pending);
+		}
+		return pending;
+	}
+
+	async fetchOlderMessages(buf, limit) {
+		if (buf.type === BufferType.SERVER) {
+			return false;
 		}
 
 		let client = this.clients.get(buf.server);
 
 		if (!client || !client.caps.enabled.has("draft/chathistory") || !client.caps.enabled.has("server-time")) {
-			return;
+			return false;
 		}
 		if (this.endOfHistory.get(buf.id)) {
-			return;
+			return false;
 		}
 
 		let before;
@@ -2557,12 +2591,8 @@ export default class App extends Component {
 			before = irc.formatDate(new Date());
 		}
 
-		// Avoids sending multiple CHATHISTORY commands in parallel
-		this.endOfHistory.set(buf.id, true);
-
-		let limit = 100;
-		if (client.caps.enabled.has("draft/event-playback")) {
-			limit = 200;
+		if (!limit) {
+			limit = client.caps.enabled.has("draft/event-playback") ? 200 : 100;
 		}
 
 		let result = await client.fetchHistoryBefore(buf.name, before, limit);
@@ -2598,6 +2628,120 @@ export default class App extends Component {
 				this.setState((state) => State.addMessage(state, msg, bufID));
 			}
 		}
+		await new Promise((resolve) => {
+			this.setState({}, resolve);
+		});
+		return result.messages.length > 0;
+	}
+
+	openSearch() {
+		let id = this.state.activeBuffer;
+		if (this.state.connectForm || this.state.dialog || !this.state.buffers.has(id)) {
+			return;
+		}
+		if (this.state.search === id && this.searchBar.current) {
+			this.searchBar.current.focus();
+		} else {
+			this.setState({ search: id });
+		}
+	}
+
+	async searchHistory(serverID, name, { from, text }, before) {
+		let client = this.clients.get(serverID);
+		if (!client || client.status !== Client.Status.REGISTERED) {
+			throw new Error("Not connected to the server");
+		}
+		let attrs = { limit: String(SEARCH_PAGE_SIZE) };
+		for (let [k, v] of Object.entries({ from, text, before })) {
+			if (v) {
+				attrs[k] = v;
+			}
+		}
+		let messages = await client.searchHistory(name, attrs);
+		return {
+			messages: messages.filter((msg) => !this.isIgnoredMessage(client, msg)).reverse(),
+			// Where the next page starts, if there may be one
+			next: messages.length >= SEARCH_PAGE_SIZE ? messages[0].tags.time : null,
+		};
+	}
+
+	// Loaded messages that mention us or a highlight word, newest first.
+	listHighlights() {
+		let hits = [];
+		for (let buf of this.state.buffers.values()) {
+			let server = this.state.servers.get(buf.server);
+			let network = getServerName(server, this.state.bouncerNetworks.get(server.bouncerNetID));
+			let where = buf.type === BufferType.SERVER ? network : `${buf.name} · ${network}`;
+			for (let msg of buf.messages) {
+				if (msg.isHighlight && !buf.redacted.has(msg.tags.msgid)) {
+					hits.push({ msg, where, bufID: buf.id });
+				}
+			}
+		}
+		hits.sort((a, b) => new Date(b.msg.tags.time) - new Date(a.msg.tags.time));
+		return hits.slice(0, HIGHLIGHTS_MAX);
+	}
+
+	// Shows a message in its conversation, loading history back to it.
+	async jumpToMessage(bufID, msg) {
+		this.dismissDialog();
+
+		let buf = State.getBuffer(this.state, bufID);
+		if (!buf) {
+			return;
+		}
+		let id = buf.id;
+		if (this.state.activeBuffer !== id) {
+			this.switchBuffer(id);
+		}
+		await new Promise((resolve) => {
+			this.setState({}, resolve);
+		});
+
+		let isTarget = (other) => {
+			if (other === msg) {
+				return true;
+			}
+			if (other.command !== msg.command || other.tags.time !== msg.tags.time) {
+				return false;
+			}
+			return other.prefix.name === msg.prefix.name && other.params[1] === msg.params[1];
+		};
+		let found;
+		while (true) {
+			buf = this.state.buffers.get(id);
+			if (!buf || this.state.activeBuffer !== id) {
+				return; // Closed or left while loading
+			}
+			found = buf.messages.find(isTarget);
+			if (found || (buf.messages.length > 0 && buf.messages[0].tags.time < msg.tags.time)) {
+				break;
+			}
+			if (buf.messages.length >= JUMP_MAX_MESSAGES) {
+				this.showError("That message is too far back to show in the conversation.");
+				return;
+			}
+			let oldest = buf.messages[0]?.tags.time;
+			let loaded;
+			try {
+				loaded = await this.loadOlderMessages(buf, JUMP_PAGE_SIZE);
+			} catch (err) {
+				this.showError(err);
+				return;
+			}
+			if (!loaded || this.state.buffers.get(id)?.messages[0]?.tags.time === oldest) {
+				break;
+			}
+		}
+
+		let line = found && this.buffer.current.querySelector(`[data-key="${found.key}"]`);
+		if (!line) {
+			this.showError("Couldn't find that message in the conversation.");
+			return;
+		}
+		line.scrollIntoView({ block: "center" });
+		line.classList.add("jump-target");
+		setTimeout(() => line.classList.remove("jump-target"), 2500);
 	}
 
 	openDialog(name, data) {
@@ -2943,8 +3087,21 @@ export default class App extends Component {
 				activeUser = activeServer.users.get(activeBuffer.name);
 			}
 
+			let canSearchHistory = activeBuffer.type !== BufferType.SERVER && activeClient && activeClient.supportsSearch();
+
 			bufferHeader = html`
 				<section id="buffer-header" role="banner">
+					${this.state.search === activeBuffer.id ? html`
+						<${SearchBar}
+							key=${"search-" + activeBuffer.id}
+							ref=${this.searchBar}
+							onClose=${() => this.setState({ search: null })}
+							onSearchHistory=${canSearchHistory ? (query) => {
+								this.setState({ search: null });
+								this.openDialog("search-history", { server: activeBuffer.server, name: activeBuffer.name, query });
+							} : null}
+						/>
+					` : null}
 					<${BufferHeader}
 						buffer=${activeBuffer}
 						server=${activeServer}
@@ -2957,6 +3114,8 @@ export default class App extends Component {
 						onAddNetwork=${this.handleAddNetworkClick}
 						onManageNetwork=${() => this.handleManageNetworkClick(activeBuffer.server)}
 						onOpenSettings=${this.handleOpenSettingsClick}
+						onSearch=${() => this.openSearch()}
+						onHighlights=${() => this.openDialog("highlights")}
 						onDisplayOptions=${() => this.openDialog("display-options", { server: activeBuffer.server, name: activeBuffer.name })}
 						hasDisplayOverrides=${Boolean(this.state.bufferSettings[this.notifyKey(activeBuffer.server, activeBuffer.name)])}
 					/>
@@ -3211,6 +3370,31 @@ export default class App extends Component {
 				</>
 			`;
 			break;
+		case "search-history": {
+			let bufID = { server: dialogData.server, name: dialogData.name };
+			dialog = html`
+				<${Dialog} title=${`Search ${dialogData.name}`} onDismiss=${this.dismissDialog}>
+					<${HistorySearch}
+						query=${dialogData.query}
+						onSearch=${(search, before) => this.searchHistory(dialogData.server, dialogData.name, search, before)}
+						onPick=${({ msg }) => this.jumpToMessage(bufID, msg)}
+					/>
+				</>
+			`;
+			break;
+		}
+		case "highlights": {
+			let hits = this.listHighlights();
+			dialog = html`
+				<${Dialog} title="Highlights" onDismiss=${this.dismissDialog}>
+					<p>Mentions of your nick and highlight words in the messages loaded so far, newest first.</p>
+					${hits.length > 0
+						? html`<${MessageHits} hits=${hits} onPick=${({ msg, bufID }) => this.jumpToMessage(bufID, msg)}/>`
+						: html`<p>No highlights yet.</p>`}
+				</>
+			`;
+			break;
+		}
 		case "switch":
 			dialog = html`
 				<${Dialog} title="Switch to a channel or user" onDismiss=${this.dismissDialog}>

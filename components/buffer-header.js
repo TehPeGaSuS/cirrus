@@ -154,6 +154,18 @@ export default function BufferHeader(props) {
 	`;
 
 	let description = null, actions = [];
+	let findButtons = html`
+		<button
+			key="search"
+			title="Find in this conversation (Ctrl+F)"
+			onClick=${props.onSearch}
+		>Search</button>
+		<button
+			key="highlights"
+			title="Messages that mention you, from every conversation (Alt+M)"
+			onClick=${props.onHighlights}
+		>Highlights</button>
+	`;
 	// Per-conversation display options (notifications, events, embeds...).
 	let displayOptionsButton = html`
 		<button
@@ -348,6 +360,8 @@ export default function BufferHeader(props) {
 		actions.push(settingsButton);
 		break;
 	}
+
+	actions.unshift(findButtons);
 
 	let name = props.buffer.name;
 	if (props.buffer.type === BufferType.SERVER) {

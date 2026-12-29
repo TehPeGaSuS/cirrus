@@ -75,3 +75,17 @@ lists them, as does Settings under "Ignored users". A bare nick means
 "banMask": "*!*@%h",
 "kickReason": "Bye"
 ```
+
+## Search and highlights
+
+Ctrl+F (or Search in the header) finds text in the loaded messages of the open
+conversation: Enter goes to the older match, Shift+Enter to the newer one. With
+a bouncer that supports `soju.im/search` (soju with `message-store db` or `fs`),
+History searches everything stored for that conversation, also by sender with
+`from:nick`. Clicking a result loads the conversation back to that message, up
+to 5000 messages.
+
+Alt+M (or Highlights in the header) lists the messages that mention your nick or
+a highlight word, from every conversation, among those loaded so far. A red line
+at the top or bottom of the channel list means there's an unread mention further
+up or down; click it to go there.

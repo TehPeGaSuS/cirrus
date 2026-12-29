@@ -97,6 +97,22 @@ export const keybindings = [
 		},
 	},
 	{
+		key: "f",
+		ctrlKey: true,
+		description: "Find in the open conversation",
+		execute: (app) => {
+			app.openSearch();
+		},
+	},
+	{
+		key: "m",
+		altKey: true,
+		description: "List your highlights",
+		execute: (app) => {
+			app.openDialog("highlights");
+		},
+	},
+	{
 		key: "k",
 		ctrlKey: true,
 		description: "Switch to a buffer",
