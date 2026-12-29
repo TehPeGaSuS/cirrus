@@ -35,6 +35,8 @@ function KeyBindingsHelp() {
 		l.push(html`
 			<dt><strong>Middle mouse click</strong></dt>
 			<dd>Close buffer</dd>
+			<dt><strong>Right click</strong></dt>
+			<dd>Open the menu of a nick, channel, message or link (with Shift: the browser's menu)</dd>
 		`);
 	}
 

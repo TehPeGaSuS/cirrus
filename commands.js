@@ -187,6 +187,19 @@ function countStats(app) {
 	return { networks, opers, channels, ops, queries };
 }
 
+// /wi and /wii are WeeChat's aliases.
+const whois = {
+	name: "whois",
+	usage: "<nick>",
+	description: "Retrieve information about a user",
+	execute: (app, args) => {
+		if (!args[0]) {
+			throw new Error("Missing nick");
+		}
+		app.whois(getActiveClient(app), args[0]);
+	},
+};
+
 const commands = [
 	{
 		name: "away",
@@ -599,17 +612,17 @@ const commands = [
 			markServerBufferUnread(app);
 		},
 	},
+	whois,
+	{ ...whois, name: "wi" },
 	{
-		name: "whois",
-		usage: "<nick>",
-		description: "Retrieve information about a user",
+		...whois,
+		name: "wii",
+		description: "Retrieve information about a user from their own server, including idle time",
 		execute: (app, args) => {
-			let nick = args[0];
-			if (!nick) {
+			if (!args[0]) {
 				throw new Error("Missing nick");
 			}
-			getActiveClient(app).send({ command: "WHOIS", params: [nick] });
-			markServerBufferUnread(app);
+			app.whois(getActiveClient(app), args[0], { remote: true });
 		},
 	},
 	{

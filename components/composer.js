@@ -152,9 +152,26 @@ export default class Composer extends Component {
 		}
 	}
 
+	// Text that was being written can be brought back with Up.
 	setText(text) {
+		let { bufferID, text: previous } = this.state;
+		if (text && bufferID !== null && previous.trim()) {
+			this.pushHistory(bufferID, previous);
+		}
 		this.pendingCaret = text.length;
-		this.setState({ text });
+		this.setState({ text }, () => {
+			if (text) {
+				this.textInput.current?.focus();
+			}
+		});
+	}
+
+	// On a line of its own, so the reply isn't part of the quote.
+	insertQuote(line) {
+		let before = this.state.text.trimEnd();
+		let text = (before ? before + "\n" : "") + "> " + line + "\n";
+		this.pendingCaret = text.length;
+		this.setState({ text }, () => this.textInput.current?.focus());
 	}
 
 	pushHistory(id, text) {

@@ -19,5 +19,5 @@ export default function Avatar({ nick }) {
 	let letter = nick.replace(/^[^\p{L}\p{N}]+/u, "").charAt(0).toUpperCase() || "?";
 	// The nick-N class gives the avatar the same colour as the nick in every
 	// theme; CSS paints it as the background and the letter on top.
-	return html`<span class="avatar nick-${nickColorIndex(nick)}" aria-hidden="true"><span>${letter}</span></span>`;
+	return html`<span class="avatar nick-${nickColorIndex(nick)}" data-nick=${nick} aria-hidden="true"><span>${letter}</span></span>`;
 }

@@ -51,7 +51,8 @@ The `oauth2` object configures OAuth 2.0 authentication.
 
 ## User list menu
 
-Clicking a nick in the user list opens a menu: Private message, Whois,
+Clicking a nick in the user list, or right-clicking it there or in a
+conversation, opens a menu: Private message, Whois,
 Mention, Ignore/Unignore. Channel ops also get Give/Remove op, halfop and
 voice, Kick, Ban and Kick + ban (halfops: voice, kick and ban).
 

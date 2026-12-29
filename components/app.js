@@ -4,6 +4,7 @@ import { closeFormat } from "../lib/markup.js";
 import { clearDrafts } from "../lib/drafts.js";
 import { matchesMask, normalizeIgnoreMask } from "../lib/usermask.js";
 import { getBanMask } from "../commands.js";
+import contextMenu from "../menus.js";
 import { describeNumeric, numericTarget } from "../lib/numerics.js";
 import { setClock24 } from "../lib/datefmt.js";
 import matchNicks, { DEFAULT_IGNORE_CHARS } from "../lib/nickmatch.js";
@@ -13,6 +14,8 @@ import Buffer from "./buffer.js";
 import BufferList from "./buffer-list.js";
 import BufferHeader from "./buffer-header.js";
 import MemberList from "./member-list.js";
+import ContextMenu from "./context-menu.js";
+import WhoisCard from "./whois-card.js";
 import ConfirmOpenBuffer from "./confirm-open-buffer.js";
 import ConnectForm from "./connect-form.js";
 import ThemeSwitcher from "./theme-switcher.js";
@@ -298,6 +301,8 @@ export default class App extends Component {
 	receipts = new Map();
 	buffer = createRef();
 	composer = createRef();
+	contextMenu = createRef();
+	pendingWhois = null; // see whois()
 	switchToChannel = null;
 	/**
 	 * Parsed irc:// URL to automatically open. The user will be prompted for
@@ -326,6 +331,7 @@ export default class App extends Component {
 		this.handleComposerSubmit = this.handleComposerSubmit.bind(this);
 		this.handleChannelClick = this.handleChannelClick.bind(this);
 		this.handleNickClick = this.handleNickClick.bind(this);
+		this.handleContextMenu = this.handleContextMenu.bind(this);
 		this.autocomplete = this.autocomplete.bind(this);
 		this.handleBufferScrollTop = this.handleBufferScrollTop.bind(this);
 		this.dismissDialog = this.dismissDialog.bind(this);
@@ -683,6 +689,9 @@ export default class App extends Component {
 	}
 
 	switchBuffer(id) {
+		// Its actions are for the conversation it was opened in
+		this.contextMenu.current?.close();
+
 		let buf, isInitialSwitch;
 		this.setState((state) => {
 			buf = State.getBuffer(state, id);
@@ -1463,6 +1472,8 @@ export default class App extends Component {
 			}
 		}
 
+		let onWhoisCard = this.collectWhois(serverID, client, msg);
+
 		let target, channel;
 		switch (msg.command) {
 		case irc.RPL_WELCOME:
@@ -1661,7 +1672,7 @@ export default class App extends Component {
 			});
 			break;
 		default:
-			if (irc.isError(msg.command) && msg.command !== irc.ERR_NOMOTD) {
+			if (irc.isError(msg.command) && msg.command !== irc.ERR_NOMOTD && !onWhoisCard) {
 				let description = describeNumeric(msg) || msg.params[msg.params.length - 1];
 				this.showError(description);
 			}
@@ -1894,7 +1905,62 @@ export default class App extends Component {
 		return this.state.ignores.some((m) => m.toLowerCase() === mask);
 	}
 
-	// Actions from the member list nick menu.
+	// Right-click, or a long-press where the browser reports it as one.
+	// Shift+right-click gives the browser's own menu.
+	handleContextMenu(event) {
+		if (event.shiftKey) {
+			return;
+		}
+		let menu = contextMenu(this, event);
+		if (menu) {
+			event.preventDefault();
+			this.contextMenu.current?.open({ ...menu, x: event.clientX, y: event.clientY });
+		}
+	}
+
+	// A WHOIS the user asked for: its replies also open a card. remote asks
+	// the user's own server, which knows their idle time.
+	whois(client, nick, { remote = false } = {}) {
+		if (!client) {
+			this.showError("Not connected to server");
+			return;
+		}
+		let serverID = [...this.clients.keys()].find((id) => this.clients.get(id) === client);
+		this.pendingWhois = { serverID, nick, replies: [] };
+		client.send({ command: "WHOIS", params: remote ? [nick, nick] : [nick] });
+	}
+
+	// Returns whether the message is about the pending WHOIS.
+	collectWhois(serverID, client, msg) {
+		let pending = this.pendingWhois;
+		if (!pending || pending.serverID !== serverID || !/^\d{3}$/.test(msg.command)
+				|| client.cm(msg.params[1] || "") !== client.cm(pending.nick)) {
+			return false;
+		}
+		pending.replies.push(msg);
+		// The errors end it too: soju sends nothing after "no such nick", nor
+		// do servers after "no such server" (a remote WHOIS of a missing nick)
+		if ([irc.RPL_ENDOFWHOIS, irc.ERR_NOSUCHNICK, irc.ERR_NOSUCHSERVER].includes(msg.command)) {
+			this.pendingWhois = null;
+			// Don't replace something the user opened in the meantime
+			if (!this.state.dialog || this.state.dialog === "whois") {
+				this.openDialog("whois", pending);
+			}
+		}
+		return true;
+	}
+
+	setMuted(buf, muted) {
+		let overrides = { ...this.state.bufferSettings[this.notifyKey(buf.server, buf.name)] };
+		if ((this.state.settings.muteAll === true) === muted) {
+			delete overrides.muteAll;
+		} else {
+			overrides.muteAll = muted;
+		}
+		this.setBufferSettings(buf.server, buf.name, overrides);
+	}
+
+	// Actions from the nick menus.
 	async handleMemberAction(action, nick) {
 		let buf = this.state.buffers.get(this.state.activeBuffer);
 		if (!buf) {
@@ -2698,6 +2764,7 @@ export default class App extends Component {
 		setupKeybindings(this);
 		window.addEventListener("focus", this.handleWindowFocus);
 		window.addEventListener("hashchange", this.handleWindowHashChange);
+		document.addEventListener("contextmenu", this.handleContextMenu);
 	}
 
 	componentWillUnmount() {
@@ -2705,6 +2772,7 @@ export default class App extends Component {
 		document.title = this.baseTitle;
 		window.removeEventListener("focus", this.handleWindowFocus);
 		window.removeEventListener("hashchange", this.handleWindowHashChange);
+		document.removeEventListener("contextmenu", this.handleContextMenu);
 	}
 
 	render() {
@@ -2837,6 +2905,37 @@ export default class App extends Component {
 			dialog = html`
 				<${Dialog} title="Help" onDismiss=${this.dismissDialog}>
 					<${Help}/>
+				</>
+			`;
+			break;
+		case "whois": {
+			let server = this.state.servers.get(dialogData.serverID);
+			let client = this.clients.get(dialogData.serverID);
+			let openFromCard = (name) => {
+				this.dismissDialog();
+				this.open(name, dialogData.serverID);
+			};
+			dialog = html`
+				<${Dialog} title="Whois: ${dialogData.nick}" onDismiss=${this.dismissDialog}>
+					<${WhoisCard}
+						nick=${dialogData.nick}
+						replies=${dialogData.replies}
+						memberships=${server?.membershipModes}
+						onChannelClick=${(event) => {
+							this.dismissDialog();
+							this.handleChannelClick(event);
+						}}
+						onJoin=${openFromCard}
+						onMessage=${client && !client.isMyNick(dialogData.nick) ? openFromCard : null}
+					/>
+				</>
+			`;
+			break;
+		}
+		case "select-text":
+			dialog = html`
+				<${Dialog} title=${dialogData.nick || "Select text"} onDismiss=${this.dismissDialog}>
+					<p class="select-text">${dialogData.text}</p>
 				</>
 			`;
 			break;
@@ -3084,6 +3183,7 @@ export default class App extends Component {
 				userModes=${activeServer ? activeServer.userModes : ""}
 			/>
 			${dialog}
+			<${ContextMenu} ref=${this.contextMenu}/>
 			${error}
 		`;
 

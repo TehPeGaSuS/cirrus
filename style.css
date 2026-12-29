@@ -741,67 +741,67 @@ details summary[role="button"] {
 	font-weight: bold;
 }
 #buffer .nick-1,
-#member-list .avatar.nick-1 {
+:is(#member-list, .whois-head) .avatar.nick-1 {
 	color: #f25e0d;
 }
 #buffer .nick-2,
-#member-list .avatar.nick-2 {
+:is(#member-list, .whois-head) .avatar.nick-2 {
 	color: #e43611;
 }
 #buffer .nick-3,
-#member-list .avatar.nick-3 {
+:is(#member-list, .whois-head) .avatar.nick-3 {
 	color: #f98a11;
 }
 #buffer .nick-4,
-#member-list .avatar.nick-4 {
+:is(#member-list, .whois-head) .avatar.nick-4 {
 	color: #b4a700;
 }
 #buffer .nick-5,
-#member-list .avatar.nick-5 {
+:is(#member-list, .whois-head) .avatar.nick-5 {
 	color: #89bd3b;
 }
 #buffer .nick-6,
-#member-list .avatar.nick-6 {
+:is(#member-list, .whois-head) .avatar.nick-6 {
 	color: #4ea847;
 }
 #buffer .nick-7,
-#member-list .avatar.nick-7 {
+:is(#member-list, .whois-head) .avatar.nick-7 {
 	color: #287e52;
 }
 #buffer .nick-8,
-#member-list .avatar.nick-8 {
+:is(#member-list, .whois-head) .avatar.nick-8 {
 	color: #117873;
 }
 #buffer .nick-9,
-#member-list .avatar.nick-9 {
+:is(#member-list, .whois-head) .avatar.nick-9 {
 	color: #0083a7;
 }
 #buffer .nick-10,
-#member-list .avatar.nick-10 {
+:is(#member-list, .whois-head) .avatar.nick-10 {
 	color: #2a6596;
 }
 #buffer .nick-11,
-#member-list .avatar.nick-11 {
+:is(#member-list, .whois-head) .avatar.nick-11 {
 	color: #385189;
 }
 #buffer .nick-12,
-#member-list .avatar.nick-12 {
+:is(#member-list, .whois-head) .avatar.nick-12 {
 	color: #434078;
 }
 #buffer .nick-13,
-#member-list .avatar.nick-13 {
+:is(#member-list, .whois-head) .avatar.nick-13 {
 	color: #5e4279;
 }
 #buffer .nick-14,
-#member-list .avatar.nick-14 {
+:is(#member-list, .whois-head) .avatar.nick-14 {
 	color: #7a447a;
 }
 #buffer .nick-15,
-#member-list .avatar.nick-15 {
+:is(#member-list, .whois-head) .avatar.nick-15 {
 	color: #e92980;
 }
 #buffer .nick-16,
-#member-list .avatar.nick-16 {
+:is(#member-list, .whois-head) .avatar.nick-16 {
 	color: #ec273e;
 }
 
@@ -1034,32 +1034,32 @@ ul.switcher-list .server {
 	}
 
 	html:not([data-theme]) #buffer .nick-8,
-	html:not([data-theme]) #member-list .avatar.nick-8 {
+	html:not([data-theme]) :is(#member-list, .whois-head) .avatar.nick-8 {
 		color: #6bccc7;
 	}
 
 	html:not([data-theme]) #buffer .nick-10,
-	html:not([data-theme]) #member-list .avatar.nick-10 {
+	html:not([data-theme]) :is(#member-list, .whois-head) .avatar.nick-10 {
 		color: #6296c1;
 	}
 
 	html:not([data-theme]) #buffer .nick-11,
-	html:not([data-theme]) #member-list .avatar.nick-11 {
+	html:not([data-theme]) :is(#member-list, .whois-head) .avatar.nick-11 {
 		color: #c6b5df;
 	}
 
 	html:not([data-theme]) #buffer .nick-12,
-	html:not([data-theme]) #member-list .avatar.nick-12 {
+	html:not([data-theme]) :is(#member-list, .whois-head) .avatar.nick-12 {
 		color: #9995df;
 	}
 
 	html:not([data-theme]) #buffer .nick-13,
-	html:not([data-theme]) #member-list .avatar.nick-13 {
+	html:not([data-theme]) :is(#member-list, .whois-head) .avatar.nick-13 {
 		color: #8b62b3;
 	}
 
 	html:not([data-theme]) #buffer .nick-15,
-	html:not([data-theme]) #member-list .avatar.nick-15 {
+	html:not([data-theme]) :is(#member-list, .whois-head) .avatar.nick-15 {
 		color: #e3418b;
 	}
 
@@ -1172,32 +1172,32 @@ html:is([data-theme="dark"], [data-palette]) .error-text {
 }
 
 html:is([data-theme="dark"], [data-palette]) #buffer .nick-8,
-html:is([data-theme="dark"], [data-palette]) #member-list .avatar.nick-8 {
+html:is([data-theme="dark"], [data-palette]) :is(#member-list, .whois-head) .avatar.nick-8 {
 	color: #6bccc7;
 }
 
 html:is([data-theme="dark"], [data-palette]) #buffer .nick-10,
-html:is([data-theme="dark"], [data-palette]) #member-list .avatar.nick-10 {
+html:is([data-theme="dark"], [data-palette]) :is(#member-list, .whois-head) .avatar.nick-10 {
 	color: #6296c1;
 }
 
 html:is([data-theme="dark"], [data-palette]) #buffer .nick-11,
-html:is([data-theme="dark"], [data-palette]) #member-list .avatar.nick-11 {
+html:is([data-theme="dark"], [data-palette]) :is(#member-list, .whois-head) .avatar.nick-11 {
 	color: #c6b5df;
 }
 
 html:is([data-theme="dark"], [data-palette]) #buffer .nick-12,
-html:is([data-theme="dark"], [data-palette]) #member-list .avatar.nick-12 {
+html:is([data-theme="dark"], [data-palette]) :is(#member-list, .whois-head) .avatar.nick-12 {
 	color: #9995df;
 }
 
 html:is([data-theme="dark"], [data-palette]) #buffer .nick-13,
-html:is([data-theme="dark"], [data-palette]) #member-list .avatar.nick-13 {
+html:is([data-theme="dark"], [data-palette]) :is(#member-list, .whois-head) .avatar.nick-13 {
 	color: #8b62b3;
 }
 
 html:is([data-theme="dark"], [data-palette]) #buffer .nick-15,
-html:is([data-theme="dark"], [data-palette]) #member-list .avatar.nick-15 {
+html:is([data-theme="dark"], [data-palette]) :is(#member-list, .whois-head) .avatar.nick-15 {
 	color: #e3418b;
 }
 
@@ -1314,7 +1314,7 @@ html:is([data-theme="dark"], [data-palette]) ul.switcher-list li a.selected {
 html[data-square-avatars] .avatar {
 	border-radius: 20%;
 }
-html[data-no-nick-colors] :is(#buffer, #member-list) .avatar {
+html[data-no-nick-colors] :is(#buffer, #member-list, .whois-head) .avatar {
 	color: var(--gray);
 }
 
@@ -2466,4 +2466,112 @@ html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-ran
 /* Client-side hints have no time: keep the column, hide the "--:--" */
 .logline.nag .timestamp {
 	visibility: hidden;
+}
+
+/* Right-click menus */
+.context-menu-backdrop {
+	position: fixed;
+	inset: 0;
+	/* Above the phone drawers (1000), below dialogs (2000) */
+	z-index: 1500;
+}
+.context-menu {
+	position: fixed;
+	box-sizing: border-box;
+	min-width: 11em;
+	max-width: min(20em, calc(100vw - 8px));
+	max-height: calc(100vh - 8px);
+	overflow-y: auto;
+	padding: 4px 0;
+	border: 1px solid var(--expander-background, #b5b5b5);
+	border-radius: 6px;
+	background: var(--main-background);
+	color: var(--main-color);
+	display: flex;
+	flex-direction: column;
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+.context-menu-title {
+	flex-shrink: 0;
+	padding: 2px 12px 4px;
+	font-weight: bold;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.context-menu button {
+	all: unset;
+	padding: 5px 12px;
+	cursor: pointer;
+}
+.context-menu button:hover,
+.context-menu button:focus-visible {
+	background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.context-menu button.danger {
+	color: var(--danger-button-background, #db2626);
+}
+.context-menu hr {
+	width: 100%;
+	margin: 4px 0;
+	border: 0;
+	border-top: 1px solid var(--expander-background, #b5b5b5);
+}
+@media (pointer: coarse) {
+	.context-menu button {
+		padding: 10px 14px;
+	}
+}
+
+.select-text {
+	margin: 0;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	user-select: text;
+}
+
+/* Whois card */
+.whois-card {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	overflow-wrap: anywhere;
+}
+.whois-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	font-size: 1.15em;
+}
+.whois-head .avatar {
+	display: flex;
+	flex-shrink: 0;
+	width: 48px;
+	height: 48px;
+	font-size: 28px;
+}
+.whois-card section h3 {
+	margin: 0 0 2px;
+	font-size: 0.8em;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	opacity: 0.65;
+}
+.whois-card p {
+	margin: 0;
+}
+.whois-muted {
+	opacity: 0.65;
+}
+.whois-channels {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.whois-actions {
+	display: flex;
+	justify-content: flex-end;
 }
