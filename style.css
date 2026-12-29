@@ -2974,3 +2974,101 @@ html:not([data-density="extended"]) #buffer .bot-badge {
 	opacity: 0.55;
 	font-style: italic;
 }
+
+/* Multiline messages, replies and reactions */
+#buffer .multiline {
+	white-space: pre-wrap;
+}
+.reply-quote {
+	display: block;
+	max-width: 100%;
+	margin: 0;
+	padding: 0 0 0 0.5em;
+	border: 0;
+	border-left: 3px solid var(--gray);
+	color: var(--gray);
+	font-size: 0.9em;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+button.reply-quote,
+html[data-theme="cloud"] button.reply-quote {
+	border-radius: 0;
+	background: none;
+	font-family: inherit;
+	text-align: left;
+}
+button.reply-quote:hover {
+	color: var(--main-color);
+}
+.reactions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin: 2px 0;
+}
+.reactions button {
+	max-width: 12em;
+	padding: 1px 7px;
+	border: 1px solid color-mix(in srgb, var(--main-color) 25%, transparent);
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--main-color) 6%, transparent);
+	color: var(--main-color);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.reactions button.mine {
+	border-color: var(--cloud-accent, #545499);
+	background: color-mix(in srgb, var(--cloud-accent, #545499) 25%, transparent);
+}
+.composer-reply {
+	display: flex;
+	flex: 1 0 100%;
+	align-items: center;
+	gap: 8px;
+	box-sizing: border-box;
+	min-width: 0;
+	padding: 4px 10px;
+	color: var(--main-color);
+	font-size: 0.9em;
+}
+.composer-reply span {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.composer-reply button {
+	all: unset;
+	padding: 0 8px;
+	font-size: 1.3em;
+	cursor: pointer;
+}
+.react-quick {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-bottom: 12px;
+}
+.react-quick button {
+	padding: 6px 10px;
+	background: transparent;
+	font-size: 1.5rem;
+}
+.react-other {
+	display: flex;
+	gap: 6px;
+}
+.react-other input {
+	flex: 1;
+	min-width: 0;
+}
+#composer:has(.composer-reply) {
+	flex-wrap: wrap;
+}
+#composer:has(.composer-reply) textarea {
+	min-width: 0;
+}

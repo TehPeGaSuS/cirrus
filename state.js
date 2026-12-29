@@ -449,6 +449,7 @@ export const State = {
 			members: new irc.CaseMapMap(null, client.cm), // if channel
 			messages: [],
 			redacted: new Set(),
+			reactions: new Map(), // see lib/reactions.js
 			unread: Unread.NONE,
 			unreadCount: 0,
 			prevReadReceipt: null,

@@ -2,7 +2,6 @@ import { EmojiButton, EmojiPicker, hasFinePointer } from "./emoji.js";
 import { html, Component, createRef } from "../lib/index.js";
 import Formatter, { FORMAT, FORMAT_CODES_RE } from "./formatter.js";
 import formatMessage from "../lib/format.js";
-import splitMessage from "../lib/split.js";
 import { getDraft, putDraft, addToDraft } from "../lib/drafts.js";
 import debounce from "../lib/debounce.js";
 
@@ -215,10 +214,10 @@ export default class Composer extends Component {
 		// Long text (a paste, several lines): ask before flooding the
 		// channel with many lines, IRCCloud style.
 		let isText = !text.startsWith("/") || FORMAT_COMMAND_RE.test(text);
-		if (this.props.confirmLongMessages && isText && this.props.maxLen) {
-			let count = splitMessage(text.replace(FORMAT_COMMAND_RE, ""), this.props.maxLen).length;
-			if (count > LONG_MESSAGE_LINES) {
-				this.setState({ longPrompt: { count }, formatterOpen: false, suggest: null });
+		if (this.props.confirmLongMessages && isText && this.props.countMessages) {
+			let { messages, lines } = this.props.countMessages(text.replace(FORMAT_COMMAND_RE, ""));
+			if (lines > LONG_MESSAGE_LINES) {
+				this.setState({ longPrompt: { messages, lines }, formatterOpen: false, suggest: null });
 				return;
 			}
 		}
@@ -1058,10 +1057,10 @@ export default class Composer extends Component {
 
 		// Long messages are split on send (lib/split.js): say so up front.
 		let splitInfo = null;
-		if (this.props.maxLen && this.state.text && !this.state.text.startsWith("/")) {
-			let count = splitMessage(this.state.text, this.props.maxLen).length;
+		if (this.props.countMessages && this.state.text && !this.state.text.startsWith("/")) {
+			let count = this.props.countMessages(this.state.text).messages;
 			if (count > 1) {
-				splitInfo = html`<span class="composer-split" title="Too long for one IRC line: it will be sent as ${count} messages">${count} msgs</span>`;
+				splitInfo = html`<span class="composer-split" title="Too long for one message: it will be sent as ${count} messages">${count} msgs</span>`;
 			}
 		}
 
@@ -1103,7 +1102,17 @@ export default class Composer extends Component {
 
 		let longPrompt = null;
 		if (this.state.longPrompt) {
-			let { count } = this.state.longPrompt;
+			let { messages, lines } = this.state.longPrompt;
+			let warning, sendLabel;
+			if (messages < lines) {
+				// Multiline
+				let as = messages === 1 ? "one message" : `${messages} messages`;
+				warning = html`This will be sent as ${as} of <strong>${lines}</strong> lines in all. People whose client doesn't support that get them one by one.`;
+				sendLabel = "Send";
+			} else {
+				warning = html`This message will be sent as <strong>${lines}</strong> separate IRC lines.`;
+				sendLabel = `Send as ${lines} messages`;
+			}
 			let uploadButton = null;
 			if (this.canUploadFiles()) {
 				uploadButton = html`
@@ -1112,9 +1121,9 @@ export default class Composer extends Component {
 			}
 			longPrompt = html`
 				<div class="composer-prompt" role="alertdialog" aria-label="Long message">
-					<div class="composer-prompt-text">This message will be sent as <strong>${count}</strong> separate IRC lines.</div>
+					<div class="composer-prompt-text">${warning}</div>
 					<div class="composer-prompt-actions">
-						<button type="button" onClick=${() => this.sendText(this.state.text)}>Send as ${count} messages</button>
+						<button type="button" onClick=${() => this.sendText(this.state.text)}>${sendLabel}</button>
 						${uploadButton}
 						<button type="button" class="secondary" onClick=${() => {
 							this.setState({ longPrompt: null });
@@ -1149,6 +1158,17 @@ export default class Composer extends Component {
 			`;
 		}
 
+		let replyBar = null;
+		if (this.props.reply) {
+			let { nick, text } = this.props.reply;
+			replyBar = html`
+				<div class="composer-reply">
+					<span>Replying to <strong>${nick}</strong>: ${text}</span>
+					<button type="button" title="Cancel the reply" aria-label="Cancel the reply" onClick=${this.props.onCancelReply}>×</button>
+				</div>
+			`;
+		}
+
 		return html`
 			<form
 				id="composer"
@@ -1160,6 +1180,7 @@ export default class Composer extends Component {
 				onDragOver=${this.handleDragOver}
 				onDrop=${this.handleDrop}
 			>
+				${replyBar}
 				${typingLine}
 				${formatter}
 				${emojiPopup}

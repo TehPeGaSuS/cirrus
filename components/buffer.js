@@ -8,6 +8,8 @@ import { describeNumeric } from "../lib/numerics.js";
 import { formatDay, formatDateTime, formatTimestamp } from "../lib/datefmt.js";
 import { BufferType, ServerStatus, BufferEventsDisplayMode, getMessageURL, isMessageBeforeReceipt, SettingsContext } from "../state.js";
 import * as store from "../store.js";
+import { hideSpoilers } from "../lib/format.js";
+import { getReplyID, listReactions } from "../lib/reactions.js";
 import Membership from "./membership.js";
 import BotBadge from "./bot-badge.js";
 import Avatar, { djb2 } from "./avatar.js";
@@ -228,10 +230,72 @@ function canFoldMessage(msg, server) {
 	return false;
 }
 
+// The open conversation and what to do on clicks, for the parts of a line that
+// change after it was drawn (see UsersContext).
+const BufferContext = createContext(null);
+
+// Messages by ID, made again only when the list changes
+const messageIndexes = new WeakMap();
+
+function findMessage(messages, msgid) {
+	let index = messageIndexes.get(messages);
+	if (!index) {
+		index = new Map(messages.map((msg) => [msg.tags.msgid, msg]));
+		messageIndexes.set(messages, index);
+	}
+	return index.get(msgid);
+}
+
+// The message a reply answers, above the reply. A click goes to it.
+function ReplyQuote({ msgid }) {
+	return html`
+		<${BufferContext.Consumer}>
+			${({ buffer, onReplyClick }) => {
+				let msg = findMessage(buffer.messages, msgid);
+				if (!msg || (msg.command !== "PRIVMSG" && msg.command !== "NOTICE")) {
+					return html`<div class="reply-quote">In reply to an earlier message</div>`;
+				}
+				let text = "This message has been deleted.";
+				if (!buffer.redacted.has(msgid)) {
+					let ctcp = irc.parseCTCP(msg);
+					text = stripANSI(hideSpoilers(ctcp ? ctcp.param : msg.params[1]));
+				}
+				return html`
+					<button type="button" class="reply-quote" title="Show the message" onClick=${() => onReplyClick(msg)}>
+						<strong>${msg.prefix.name}</strong> ${text}
+					</button>
+				`;
+			}}
+		</>
+	`;
+}
+
+function Reactions({ msg, reactions }) {
+	return html`
+		<${BufferContext.Consumer}>
+			${({ onReact }) => html`
+				<div class="reactions">
+					${reactions.map(({ emoji, nicks, mine }) => html`
+						<button
+							type="button"
+							key=${emoji}
+							class=${mine ? "mine" : ""}
+							title=${nicks.join(", ")}
+							aria-pressed=${mine}
+							onClick=${() => onReact(msg, emoji)}
+						><span>${emoji}</span> ${nicks.length}</button>
+					`)}
+				</div>
+			`}
+		</>
+	`;
+}
+
 class LogLine extends Component {
 	shouldComponentUpdate(nextProps) {
 		return this.props.message !== nextProps.message
 			|| this.props.redacted !== nextProps.redacted
+			|| this.props.reactions !== nextProps.reactions
 			|| this.props.continuation !== nextProps.continuation;
 	}
 
@@ -319,6 +383,19 @@ class LogLine extends Component {
 
 			if (msg.tags["+draft/channel-context"]) {
 				content = html`<em>(only visible to you)</em> ${content}`;
+			}
+
+			if (!this.props.redacted) {
+				if (text.includes("\n")) {
+					content = html`<div class="multiline">${content}</div>`;
+				}
+				let replyID = getReplyID(msg);
+				let reactions = listReactions(this.props.reactions);
+				content = html`
+					${replyID ? html`<${ReplyQuote} msgid=${replyID}/>` : null}
+					${content}
+					${reactions.length > 0 ? html`<${Reactions} msg=${msg} reactions=${reactions}/>` : null}
+				`;
 			}
 
 			if (msg.isHighlight) {
@@ -1025,6 +1102,7 @@ export default class Buffer extends Component {
 					server=${server}
 					bouncerNetwork=${bouncerNetwork}
 					redacted=${buf.redacted.has(msg.tags.msgid)}
+					reactions=${buf.reactions.get(msg.tags.msgid)}
 					onChannelClick=${onChannelClick}
 					onNickClick=${onNickClick}
 					onVerifyClick=${onVerifyClick}
@@ -1166,9 +1244,11 @@ export default class Buffer extends Component {
 
 		return html`
 			<${UsersContext.Provider} value=${server ? server.users : null}>
-				<div class="logline-list" role="list">
-					${children}
-				</div>
+				<${BufferContext.Provider} value=${{ buffer: buf, onReplyClick: this.props.onReplyClick, onReact: this.props.onReact }}>
+					<div class="logline-list" role="list">
+						${children}
+					</div>
+				</>
 			</>
 		`;
 	}

@@ -1,5 +1,8 @@
 import * as irc from "../lib/irc.js";
 import splitMessage from "../lib/split.js";
+import { splitMultiline, joinMultiline } from "../lib/multiline.js";
+import { parseReaction, applyReaction, listReactions } from "../lib/reactions.js";
+import { strip as stripANSI } from "../lib/ansi.js";
 import { closeFormat } from "../lib/markup.js";
 import { clearDrafts } from "../lib/drafts.js";
 import { hideSpoilers } from "../lib/format.js";
@@ -31,6 +34,7 @@ import RegisterForm from "./register-form.js";
 import VerifyForm from "./verify-form.js";
 import SettingsForm from "./settings-form.js";
 import BufferSettingsForm from "./buffer-settings-form.js";
+import ReactForm from "./react-form.js";
 import SearchBar from "./search-bar.js";
 import HistorySearch from "./history-search.js";
 import MessageHits from "./message-hits.js";
@@ -328,6 +332,7 @@ export default class App extends Component {
 	searchBar = createRef();
 	pendingWhois = null; // see whois()
 	quietModes = null; // see openChannelModes()
+	reply = null; // see startReply()
 	switchToChannel = null;
 	/**
 	 * Parsed irc:// URL to automatically open. The user will be prompted for
@@ -942,7 +947,7 @@ export default class App extends Component {
 			return;
 		}
 		let client = this.clients.get(buf.server);
-		if (!client || !client.caps.enabled.has("message-tags")) {
+		if (!client || !client.caps.enabled.has("message-tags") || !client.isupport.allowsClientTag("typing")) {
 			return;
 		}
 		client.send({ tags: { "+typing": state }, command: "TAGMSG", params: [buf.name] });
@@ -1497,6 +1502,7 @@ export default class App extends Component {
 
 		if (msg.command === "TAGMSG") {
 			this.handleTypingMessage(serverID, msg);
+			this.handleReaction(serverID, msg);
 		} else if ((msg.command === "PRIVMSG" || msg.command === "NOTICE") && msg.prefix) {
 			// A message ends that nick's typing in that conversation.
 			let target = msg.params[0];
@@ -1801,6 +1807,7 @@ export default class App extends Component {
 			}
 
 			for (let msg of result.messages) {
+				this.handleReaction(serverID, msg);
 				let destBuffers = this.routeMessage(serverID, msg);
 				for (let bufName of destBuffers) {
 					this.handleChatMessage(serverID, bufName, msg);
@@ -2361,23 +2368,118 @@ export default class App extends Component {
 			throw new Error("Not connected: the message wasn't sent");
 		}
 
-		// Split into lines that fit the server's line length (soju doesn't
-		// split). CTCP messages such as /me ACTIONs are sent as-is.
-		let lines = [text];
+		// CTCP messages such as /me ACTIONs are sent as-is.
+		let messages = [[{ text }]];
 		if (!text.startsWith("\x01")) {
-			// closeFormat may add a byte
-			lines = splitMessage(text, irc.getMaxPrivmsgLen(client.isupport, client.nick, target) - 1).map(closeFormat);
+			messages = this.splitForSending(client, target, text);
 		}
 
-		for (let line of lines) {
-			let msg = { command: "PRIVMSG", params: [target, line] };
-			client.send(msg);
-
-			if (!client.caps.enabled.has("echo-message")) {
-				msg.prefix = { name: client.nick };
-				this.handleChatMessage(serverID, target, msg);
+		let tags = {};
+		let reply = this.reply;
+		if (reply && reply.serverID === serverID && client.cm(reply.target) === client.cm(target)) {
+			this.cancelReply();
+			let tag = client.clientTag("reply");
+			if (tag) {
+				tags[tag] = reply.msgid;
 			}
 		}
+
+		for (let pieces of messages) {
+			if (pieces.length > 1) {
+				client.sendMultiline(target, pieces, tags);
+			} else {
+				client.send({ tags, command: "PRIVMSG", params: [target, pieces[0].text] });
+			}
+
+			if (!client.caps.enabled.has("echo-message")) {
+				this.handleChatMessage(serverID, target, {
+					tags: { ...tags },
+					prefix: { name: client.nick },
+					command: "PRIVMSG",
+					params: [target, joinMultiline(pieces)],
+				});
+			}
+			tags = {}; // Only the first one is the reply
+		}
+	}
+
+	// Text as messages that fit the server's limits (soju doesn't split), each
+	// a list of pieces for Client.sendMultiline: only one without multiline.
+	splitForSending(client, target, text) {
+		// closeFormat may add a byte
+		let maxLen = irc.getMaxPrivmsgLen(client.isupport, client.nick, target) - 1;
+		let limits = client.multilineLimits();
+		if (limits) {
+			return splitMultiline(text, maxLen, limits);
+		}
+		return splitMessage(text, maxLen).map((line) => [{ text: closeFormat(line) }]);
+	}
+
+	startReply(bufferID, msg) {
+		let buf = this.state.buffers.get(bufferID);
+		if (!buf) {
+			return;
+		}
+		let ctcp = irc.parseCTCP(msg);
+		this.reply = {
+			serverID: buf.server,
+			target: buf.name,
+			msgid: msg.tags.msgid,
+			nick: msg.prefix.name,
+			text: stripANSI(hideSpoilers(ctcp ? ctcp.param : msg.params[1])),
+		};
+		this.forceUpdate();
+		this.composer.current?.focus();
+	}
+
+	cancelReply() {
+		this.reply = null;
+		this.forceUpdate();
+	}
+
+	// Adds our reaction to a message, or removes it.
+	toggleReaction(bufferID, msg, emoji) {
+		let buf = this.state.buffers.get(bufferID);
+		let client = buf && this.clients.get(buf.server);
+		if (!client || client.status !== Client.Status.REGISTERED) {
+			this.showError("Not connected to the server");
+			return;
+		}
+		let current = listReactions(buf.reactions.get(msg.tags.msgid)).find((reaction) => reaction.emoji === emoji);
+		let tag = client.canReact() ? client.clientTag(current && current.mine ? "unreact" : "react") : null;
+		if (!tag) {
+			this.showError("This network doesn't allow reactions");
+			return;
+		}
+		let tagmsg = {
+			tags: { [client.clientTag("reply")]: msg.tags.msgid, [tag]: emoji },
+			command: "TAGMSG",
+			params: [buf.name],
+		};
+		client.send(tagmsg);
+		if (!client.caps.enabled.has("echo-message")) {
+			this.handleReaction(buf.server, { ...tagmsg, prefix: { name: client.nick } });
+		}
+	}
+
+	// A TAGMSG, live or from history, that may hold a reaction.
+	handleReaction(serverID, msg) {
+		let client = this.clients.get(serverID);
+		let reaction = msg.command === "TAGMSG" && msg.prefix ? parseReaction(msg) : null;
+		if (!reaction || this.isIgnoredMessage(client, msg)) {
+			return;
+		}
+		let nick = msg.prefix.name;
+		let name = client.isMyNick(msg.params[0]) ? nick : msg.params[0];
+		let from = {
+			key: client.cm(nick),
+			nick,
+			mine: client.isMyNick(nick),
+			time: msg.tags.time || irc.formatDate(new Date()),
+		};
+		this.setBufferState({ server: serverID, name }, (buf) => ({
+			reactions: applyReaction(buf.reactions, reaction, from),
+		}));
 	}
 
 	handleComposerSubmit(text) {
@@ -2632,6 +2734,7 @@ export default class App extends Component {
 
 		for (let msg of result.messages) {
 			this.prepareChatMessage(buf.server, msg);
+			this.handleReaction(buf.server, msg);
 			let destBuffers = this.routeMessage(buf.server, msg);
 			for (let bufName of destBuffers) {
 				let bufID = { server: buf.server, name: bufName };
@@ -3380,6 +3483,16 @@ export default class App extends Component {
 				</>
 			`;
 			break;
+		case "react":
+			dialog = html`
+				<${Dialog} title="React" onDismiss=${this.dismissDialog}>
+					<${ReactForm} onPick=${(emoji) => {
+						this.dismissDialog();
+						this.toggleReaction(dialogData.bufferID, dialogData.msg, emoji);
+					}}/>
+				</>
+			`;
+			break;
 		case "search-history": {
 			let bufID = { server: dialogData.server, name: dialogData.name };
 			dialog = html`
@@ -3435,12 +3548,21 @@ export default class App extends Component {
 		}
 
 		let commandOnly = false;
-		let privmsgMaxLen;
+		let countMessages = null;
 		if (activeBuffer && activeBuffer.type === BufferType.SERVER) {
 			commandOnly = true;
 		} else if (activeBuffer) {
 			let client = this.clients.get(activeBuffer.server);
-			privmsgMaxLen = irc.getMaxPrivmsgLen(client.isupport, client.nick, activeBuffer.name);
+			countMessages = (text) => {
+				let messages = this.splitForSending(client, activeBuffer.name, text);
+				let lines = messages.flat().filter((piece) => piece.text).length;
+				return { messages: messages.length, lines };
+			};
+		}
+
+		let reply = null;
+		if (this.reply && activeBuffer && this.reply.serverID === activeBuffer.server && this.reply.target === activeBuffer.name) {
+			reply = this.reply;
 		}
 
 		// Our membership prefix in the active channel (e.g. "@"), for the
@@ -3519,6 +3641,8 @@ export default class App extends Component {
 						onAuthClick=${() => this.handleAuthClick(activeBuffer.server)}
 						onRegisterClick=${() => this.handleRegisterClick(activeBuffer.server)}
 						onVerifyClick=${this.handleVerifyClick}
+						onReplyClick=${(msg) => this.jumpToMessage(activeBuffer.id, msg)}
+						onReact=${(msg, emoji) => this.toggleReaction(activeBuffer.id, msg, emoji)}
 					/>
 				</section>
 			</>
@@ -3534,7 +3658,9 @@ export default class App extends Component {
 				onError=${this.showError}
 				autocomplete=${this.autocomplete}
 				commandOnly=${commandOnly}
-				maxLen=${privmsgMaxLen}
+				countMessages=${countMessages}
+				reply=${reply}
+				onCancelReply=${() => this.cancelReply()}
 				nick=${activeClient ? activeClient.nick : null}
 				matchNicks=${(prefix) => this.matchMemberNicks(prefix)}
 				suggestAsYouType=${this.activeSettings().suggestAsYouType !== false}

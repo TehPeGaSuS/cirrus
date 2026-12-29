@@ -173,7 +173,7 @@ function describeLine(app, line) {
 	if (!isTalk || buf.redacted.has(msg.tags.msgid)) {
 		// innerText leaves out what the layout hides
 		let text = oneLine(line.innerText);
-		return { nick: null, text, copy: text, quote: text };
+		return { msg: null, nick: null, text, copy: text, quote: text };
 	}
 
 	let nick = msg.prefix.name;
@@ -186,6 +186,8 @@ function describeLine(app, line) {
 	}
 	let text = stripANSI(raw);
 	return {
+		// Null for CTCP requests, which can't be answered with a message
+		msg: ctcp && ctcp.command !== "ACTION" ? null : msg,
 		nick,
 		text,
 		copy: `[${formatTime(new Date(msg.tags.time))}] ${who} ${text}`,
@@ -199,7 +201,18 @@ function lineMenu(app, line, isTouch) {
 	if (!info.text) {
 		return null;
 	}
-	let items = [["copy-message", "Copy message"]];
+	let items = [];
+	let buf = getActiveBuffer(app);
+	let client = app.clients.get(buf.server);
+	if (info.msg && info.msg.tags.msgid && buf.type !== BufferType.SERVER && client && client.status === ServerStatus.REGISTERED) {
+		if (client.canReply()) {
+			items.push(["reply", "Reply"]);
+		}
+		if (client.canReact()) {
+			items.push(["react", "React…"]);
+		}
+	}
+	items.push(["copy-message", "Copy message"]);
 	if (getActiveBuffer(app).type !== BufferType.SERVER) {
 		items.push(["quote", "Quote"]);
 	}
@@ -212,11 +225,17 @@ function lineMenu(app, line, isTouch) {
 		items,
 		onSelect: (action) => {
 			switch (action) {
+			case "reply":
+				app.startReply(buf.id, info.msg);
+				break;
+			case "react":
+				app.openDialog("react", { bufferID: buf.id, msg: info.msg });
+				break;
 			case "copy-message":
 				copyText(app, info.copy);
 				break;
 			case "quote":
-				app.composer.current?.insertQuote(info.quote);
+				app.composer.current?.insertQuote(oneLine(info.quote));
 				break;
 			case "select":
 				app.openDialog("select-text", { nick: info.nick, text: info.text });
