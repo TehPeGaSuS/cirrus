@@ -57,7 +57,19 @@ export default class Formatter extends Component {
 				></button>
 			`;
 		};
-		let base = [];
+		// First square: takes the colour off (text or background, by the tab).
+		let noneLabel = target === "fg" ? "No text colour" : "No background colour";
+		let none = html`
+			<button
+				type="button"
+				class="formatter-swatch formatter-none ${chosen === null || chosen === undefined ? "on" : ""}"
+				title=${noneLabel}
+				aria-label=${noneLabel}
+				onMouseDown=${keepFocus}
+				onClick=${() => onStyle({ [target]: null })}
+			></button>
+		`;
+		let base = [none];
 		for (let i = 0; i < 16; i++) {
 			base.push(swatch(i));
 		}
@@ -107,7 +119,7 @@ export default class Formatter extends Component {
 						Keep for next messages
 					</label>
 					<button type="button" class="formatter-reset" title="Clear formatting (Ctrl+O)"
-						onMouseDown=${keepFocus} onClick=${onReset}>Reset</button>
+						onMouseDown=${keepFocus} onClick=${onReset}>Clear formatting</button>
 				</div>
 				${sample}
 			</div>

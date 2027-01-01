@@ -1654,7 +1654,9 @@ html[data-no-mention-colors] #buffer .mention {
 }
 .formatter {
 	padding: 10px;
-	max-width: 420px;
+	max-width: min(420px, calc(100% - 16px));
+	/* Above the A button, on the right */
+	left: auto;
 }
 .formatter-row {
 	display: flex;
@@ -1754,6 +1756,16 @@ html[data-no-mention-colors] #buffer .mention {
 	background: var(--main-color);
 	color: var(--main-background);
 }
+/* The "no colour" square: spans both rows, so the 16 colours stay in two
+   rows of 8. */
+.formatter-swatches:not(.extended) {
+	grid-template-columns: repeat(9, minmax(0, 1fr));
+}
+.formatter-none {
+	grid-row: span 2;
+	aspect-ratio: auto;
+	background: linear-gradient(to top right, transparent calc(50% - 1px), #e0453a calc(50% - 1px), #e0453a calc(50% + 1px), transparent calc(50% + 1px)), var(--main-background);
+}
 .formatter-swatch.on {
 	outline: 2px solid var(--main-color);
 	outline-offset: 2px;
@@ -1801,6 +1813,7 @@ html[data-no-mention-colors] #buffer .mention {
 	cursor: pointer;
 }
 .formatter-reset {
+	margin-left: auto;
 	padding: 3px 10px;
 	font-size: inherit;
 }

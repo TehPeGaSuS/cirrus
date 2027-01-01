@@ -525,6 +525,26 @@ export default class Composer extends Component {
 		input.focus();
 	}
 
+	// Turning "Keep for next messages" on keeps the style already picked at
+	// the caret (or on the selection). Codes just picked with nothing typed
+	// after them leave the input: the kept style replaces them.
+	toggleKeep(keep) {
+		if (!keep) {
+			this.putSticky({ keep: false, st: {} });
+			return;
+		}
+		let input = this.textInput.current;
+		let text = this.state.text;
+		let start = input ? input.selectionStart ?? text.length : text.length;
+		let end = input ? input.selectionEnd ?? start : start;
+		let at = styleAt(text, start, end);
+		if (!at.sel && at.a !== at.b && !text.slice(at.b).trim()) {
+			this.pendingSelection = [at.a, at.a];
+			this.setState({ text: text.slice(0, at.a) + text.slice(at.b) });
+		}
+		this.putSticky({ keep: true, st: at.st });
+	}
+
 	resetStyle() {
 		if (this.state.sticky.keep) {
 			this.putSticky({ keep: true, st: {} });
@@ -1136,7 +1156,7 @@ export default class Composer extends Component {
 					keep=${this.state.sticky.keep}
 					onStyle=${(patch) => this.changeStyle(patch)}
 					onReset=${() => this.resetStyle()}
-					onKeep=${(keep) => this.putSticky({ keep, st: keep ? this.state.sticky.st : {} })}
+					onKeep=${(keep) => this.toggleKeep(keep)}
 					onClose=${() => {
 						this.setState({ formatterOpen: false });
 						this.textInput.current?.focus();
