@@ -162,7 +162,9 @@ export default function BufferHeader(props) {
 		>Search</button>
 		<button
 			key="highlights"
+			class=${props.highlightsOpen ? "active" : ""}
 			title="Messages that mention you, from every conversation (Alt+M)"
+			aria-pressed=${Boolean(props.highlightsOpen)}
 			onClick=${props.onHighlights}
 		>Highlights</button>
 	`;

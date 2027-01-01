@@ -748,66 +748,82 @@ details summary[role="button"] {
 	font-weight: bold;
 }
 #buffer .nick-1,
+.highlights-panel .nick-1,
 :is(#member-list, .whois-head) .avatar.nick-1 {
 	color: #f25e0d;
 }
 #buffer .nick-2,
+.highlights-panel .nick-2,
 :is(#member-list, .whois-head) .avatar.nick-2 {
 	color: #e43611;
 }
 #buffer .nick-3,
+.highlights-panel .nick-3,
 :is(#member-list, .whois-head) .avatar.nick-3 {
 	color: #f98a11;
 }
 #buffer .nick-4,
+.highlights-panel .nick-4,
 :is(#member-list, .whois-head) .avatar.nick-4 {
 	color: #b4a700;
 }
 #buffer .nick-5,
+.highlights-panel .nick-5,
 :is(#member-list, .whois-head) .avatar.nick-5 {
 	color: #89bd3b;
 }
 #buffer .nick-6,
+.highlights-panel .nick-6,
 :is(#member-list, .whois-head) .avatar.nick-6 {
 	color: #4ea847;
 }
 #buffer .nick-7,
+.highlights-panel .nick-7,
 :is(#member-list, .whois-head) .avatar.nick-7 {
 	color: #287e52;
 }
 #buffer .nick-8,
+.highlights-panel .nick-8,
 :is(#member-list, .whois-head) .avatar.nick-8 {
 	color: #117873;
 }
 #buffer .nick-9,
+.highlights-panel .nick-9,
 :is(#member-list, .whois-head) .avatar.nick-9 {
 	color: #0083a7;
 }
 #buffer .nick-10,
+.highlights-panel .nick-10,
 :is(#member-list, .whois-head) .avatar.nick-10 {
 	color: #2a6596;
 }
 #buffer .nick-11,
+.highlights-panel .nick-11,
 :is(#member-list, .whois-head) .avatar.nick-11 {
 	color: #385189;
 }
 #buffer .nick-12,
+.highlights-panel .nick-12,
 :is(#member-list, .whois-head) .avatar.nick-12 {
 	color: #434078;
 }
 #buffer .nick-13,
+.highlights-panel .nick-13,
 :is(#member-list, .whois-head) .avatar.nick-13 {
 	color: #5e4279;
 }
 #buffer .nick-14,
+.highlights-panel .nick-14,
 :is(#member-list, .whois-head) .avatar.nick-14 {
 	color: #7a447a;
 }
 #buffer .nick-15,
+.highlights-panel .nick-15,
 :is(#member-list, .whois-head) .avatar.nick-15 {
 	color: #e92980;
 }
 #buffer .nick-16,
+.highlights-panel .nick-16,
 :is(#member-list, .whois-head) .avatar.nick-16 {
 	color: #ec273e;
 }
@@ -1043,31 +1059,37 @@ ul.switcher-list .server {
 	}
 
 	html:not([data-theme]) #buffer .nick-8,
+.highlights-panel .nick-8,
 	html:not([data-theme]) :is(#member-list, .whois-head) .avatar.nick-8 {
 		color: #6bccc7;
 	}
 
 	html:not([data-theme]) #buffer .nick-10,
+.highlights-panel .nick-10,
 	html:not([data-theme]) :is(#member-list, .whois-head) .avatar.nick-10 {
 		color: #6296c1;
 	}
 
 	html:not([data-theme]) #buffer .nick-11,
+.highlights-panel .nick-11,
 	html:not([data-theme]) :is(#member-list, .whois-head) .avatar.nick-11 {
 		color: #c6b5df;
 	}
 
 	html:not([data-theme]) #buffer .nick-12,
+.highlights-panel .nick-12,
 	html:not([data-theme]) :is(#member-list, .whois-head) .avatar.nick-12 {
 		color: #9995df;
 	}
 
 	html:not([data-theme]) #buffer .nick-13,
+.highlights-panel .nick-13,
 	html:not([data-theme]) :is(#member-list, .whois-head) .avatar.nick-13 {
 		color: #8b62b3;
 	}
 
 	html:not([data-theme]) #buffer .nick-15,
+.highlights-panel .nick-15,
 	html:not([data-theme]) :is(#member-list, .whois-head) .avatar.nick-15 {
 		color: #e3418b;
 	}
@@ -1181,31 +1203,37 @@ html:is([data-theme="dark"], [data-palette]) .error-text {
 }
 
 html:is([data-theme="dark"], [data-palette]) #buffer .nick-8,
+.highlights-panel .nick-8,
 html:is([data-theme="dark"], [data-palette]) :is(#member-list, .whois-head) .avatar.nick-8 {
 	color: #6bccc7;
 }
 
 html:is([data-theme="dark"], [data-palette]) #buffer .nick-10,
+.highlights-panel .nick-10,
 html:is([data-theme="dark"], [data-palette]) :is(#member-list, .whois-head) .avatar.nick-10 {
 	color: #6296c1;
 }
 
 html:is([data-theme="dark"], [data-palette]) #buffer .nick-11,
+.highlights-panel .nick-11,
 html:is([data-theme="dark"], [data-palette]) :is(#member-list, .whois-head) .avatar.nick-11 {
 	color: #c6b5df;
 }
 
 html:is([data-theme="dark"], [data-palette]) #buffer .nick-12,
+.highlights-panel .nick-12,
 html:is([data-theme="dark"], [data-palette]) :is(#member-list, .whois-head) .avatar.nick-12 {
 	color: #9995df;
 }
 
 html:is([data-theme="dark"], [data-palette]) #buffer .nick-13,
+.highlights-panel .nick-13,
 html:is([data-theme="dark"], [data-palette]) :is(#member-list, .whois-head) .avatar.nick-13 {
 	color: #8b62b3;
 }
 
 html:is([data-theme="dark"], [data-palette]) #buffer .nick-15,
+.highlights-panel .nick-15,
 html:is([data-theme="dark"], [data-palette]) :is(#member-list, .whois-head) .avatar.nick-15 {
 	color: #e3418b;
 }
@@ -3233,4 +3261,97 @@ button.reply-quote:hover {
 }
 .setting-hint.error-text {
 	color: #c62828;
+}
+
+/* Highlights panel (Alt+M), as in LoungeChat */
+.highlights-panel {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 40;
+	display: flex;
+	flex-direction: column;
+	width: 360px;
+	max-width: 100vw;
+	box-sizing: border-box;
+	color: var(--main-color);
+	background: var(--main-background);
+	border-left: 1px solid var(--sidebar-background);
+	box-shadow: -8px 0 24px rgba(0, 0, 0, 0.15);
+}
+.highlights-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 12px 12px 6px;
+}
+.highlights-close {
+	padding: 2px 8px;
+	border: 0;
+	background: transparent;
+	color: var(--main-color);
+	font-size: 18px;
+	line-height: 1;
+}
+.highlights-note {
+	margin: 0;
+	padding: 8px 14px;
+	color: var(--gray);
+	font-size: 0.85em;
+}
+.highlights-hits {
+	flex: 1;
+	list-style: none;
+	margin: 0;
+	padding: 0 6px 12px;
+	overflow-y: auto;
+}
+.highlights-hits li:not(.highlights-day) + li:not(.highlights-day) {
+	margin-top: 3px;
+	padding-top: 3px;
+	border-top: 1px solid color-mix(in srgb, var(--main-color) 15%, transparent);
+}
+.highlights-day {
+	padding: 10px 8px 2px;
+	color: var(--gray);
+	font-size: 0.75em;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+.highlights-hit {
+	display: block;
+	width: 100%;
+	padding: 6px 8px;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: var(--main-color);
+	text-align: left;
+	cursor: pointer;
+}
+.highlights-hit:hover,
+.highlights-hit:focus-visible {
+	background: color-mix(in srgb, var(--main-color) 10%, transparent);
+}
+.highlights-meta {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	color: var(--gray);
+	font-size: 0.8em;
+}
+.highlights-where {
+	overflow: hidden;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.highlights-text {
+	display: block;
+	font-size: 0.9em;
+	overflow-wrap: anywhere;
+}
+#buffer-header .actions button.active {
+	background: var(--buffer-button-background-hover, rgba(127, 127, 127, 0.2));
 }

@@ -38,7 +38,7 @@ import ReactForm from "./react-form.js";
 import { setAvatarConfig } from "./avatar.js";
 import SearchBar from "./search-bar.js";
 import HistorySearch from "./history-search.js";
-import MessageHits from "./message-hits.js";
+import HighlightsPanel from "./highlights-panel.js";
 import SwitcherForm from "./switcher-form.js";
 import Composer from "./composer.js";
 import ScrollManager from "./scroll-manager.js";
@@ -313,6 +313,7 @@ export default class App extends Component {
 		loading: true,
 		dialog: null,
 		dialogData: null,
+		highlightsOpen: false,
 		search: null, // ID of the buffer the find bar is open in
 		error: null,
 		openPanels: {
@@ -2870,6 +2871,9 @@ export default class App extends Component {
 	// Shows a message in its conversation, loading history back to it.
 	async jumpToMessage(bufID, msg) {
 		this.dismissDialog();
+		if (window.innerWidth <= 640) {
+			this.setState({ highlightsOpen: false });
+		}
 
 		let buf = State.getBuffer(this.state, bufID);
 		if (!buf) {
@@ -2927,6 +2931,10 @@ export default class App extends Component {
 		line.scrollIntoView({ block: "center" });
 		line.classList.add("jump-target");
 		setTimeout(() => line.classList.remove("jump-target"), 2500);
+	}
+
+	toggleHighlights() {
+		this.setState((state) => ({ highlightsOpen: !state.highlightsOpen }));
 	}
 
 	openDialog(name, data) {
@@ -3300,7 +3308,8 @@ export default class App extends Component {
 						onManageNetwork=${() => this.handleManageNetworkClick(activeBuffer.server)}
 						onOpenSettings=${this.handleOpenSettingsClick}
 						onSearch=${() => this.openSearch()}
-						onHighlights=${() => this.openDialog("highlights")}
+						onHighlights=${() => this.toggleHighlights()}
+						highlightsOpen=${this.state.highlightsOpen}
 						onDisplayOptions=${() => this.openDialog("display-options", { server: activeBuffer.server, name: activeBuffer.name })}
 						hasDisplayOverrides=${Boolean(this.state.bufferSettings[this.notifyKey(activeBuffer.server, activeBuffer.name)])}
 					/>
@@ -3580,18 +3589,6 @@ export default class App extends Component {
 			`;
 			break;
 		}
-		case "highlights": {
-			let hits = this.listHighlights();
-			dialog = html`
-				<${Dialog} title="Highlights" onDismiss=${this.dismissDialog}>
-					<p>Mentions of your nick and highlight words in the messages loaded so far, newest first.</p>
-					${hits.length > 0
-						? html`<${MessageHits} hits=${hits} onPick=${({ msg, bufID }) => this.jumpToMessage(bufID, msg)}/>`
-						: html`<p>No highlights yet.</p>`}
-				</>
-			`;
-			break;
-		}
 		case "switch":
 			dialog = html`
 				<${Dialog} title="Switch to a channel or user" onDismiss=${this.dismissDialog}>
@@ -3721,6 +3718,13 @@ export default class App extends Component {
 				</section>
 			</>
 			${memberList}
+			${this.state.highlightsOpen ? html`
+				<${HighlightsPanel}
+					hits=${this.listHighlights()}
+					onPick=${({ msg, bufID }) => this.jumpToMessage(bufID, msg)}
+					onClose=${() => this.setState({ highlightsOpen: false })}
+				/>
+			` : null}
 			${drawerBackdrop}
 			<${Composer}
 				ref=${this.composer}

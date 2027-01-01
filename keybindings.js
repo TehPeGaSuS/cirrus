@@ -109,7 +109,7 @@ export const keybindings = [
 		altKey: true,
 		description: "List your highlights",
 		execute: (app) => {
-			app.openDialog("highlights");
+			app.toggleHighlights();
 		},
 	},
 	{
