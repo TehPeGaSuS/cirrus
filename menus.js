@@ -306,6 +306,9 @@ function serverMenu(app, buf) {
 	if (unread.length > 0) {
 		items.push(["read", isBouncerRoot ? "Mark as read" : "Mark network as read"]);
 	}
+	if (app.state.servers.size > 1 && [...app.state.buffers.values()].some((b) => b.unread !== Unread.NONE)) {
+		items.push(["read-all", "Mark all as read"]);
+	}
 	if (ready && isBouncerRoot) {
 		items.push(["add", "Add network…"]);
 	} else if (ready) {
@@ -324,6 +327,9 @@ function serverMenu(app, buf) {
 			switch (action) {
 			case "read":
 				unread.forEach((b) => app.markBufferAsRead(b.id));
+				break;
+			case "read-all":
+				app.markAllAsRead();
 				break;
 			case "add":
 				app.handleAddNetworkClick();

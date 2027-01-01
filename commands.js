@@ -225,7 +225,12 @@ const commands = [
 		execute: (app, args) => {
 			let client = getActiveClient(app);
 			if (args.length > 0) {
-				client.send({ command: "CAP", params: args });
+				let params = [args[0].toUpperCase()];
+				if (args.length > 1) {
+					params.push(args.slice(1).join(" "));
+				}
+				client.capRequestedUntil = Date.now() + 5000;
+				client.send({ command: "CAP", params });
 				return;
 			}
 			let enabled = [...client.caps.enabled].sort();
@@ -245,8 +250,11 @@ const commands = [
 			if (args.length > 0) {
 				params.push(args.join(" "));
 			}
+			let buf = [...app.state.buffers.values()].find((b) => b.type === BufferType.CHANNEL && client.cm(b.name) === client.cm(channel));
+			let key = buf && buf.modes && buf.modes.get("k");
+			client.cycling = channel;
 			client.send({ command: "PART", params });
-			client.send({ command: "JOIN", params: [channel] });
+			client.send({ command: "JOIN", params: typeof key === "string" ? [channel, key] : [channel] });
 		},
 	},
 	{
@@ -274,7 +282,7 @@ const commands = [
 					}
 				}
 				if (!other) {
-					client.namesRequested = { channel: args[0], names: [] };
+					client.namesRequested = { channel: args[0], names: [], until: Date.now() + 10000 };
 					client.send({ command: "NAMES", params: [args[0]] });
 					return;
 				}

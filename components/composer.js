@@ -205,6 +205,9 @@ export default class Composer extends Component {
 		if (!history) {
 			let key = id === this.props.buffer?.id ? this.props.draftKey : null;
 			history = [...getSentLines(key)];
+			if (!key) {
+				return history; // loaded once the conversation's key is known
+			}
 			this.history.set(id, history);
 		}
 		return history;

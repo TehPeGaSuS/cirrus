@@ -777,7 +777,7 @@ export default class App extends Component {
 	// Every conversation of one network, or of all of them (/markall)
 	markAllAsRead(serverID) {
 		for (let buf of this.state.buffers.values()) {
-			if ((serverID === undefined || buf.server === serverID) && buf.unread !== Unread.NONE) {
+			if ((serverID === undefined || buf.server === serverID) && buf.unread !== Unread.NONE && this.clients.has(buf.server)) {
 				this.markBufferAsRead(buf.id);
 			}
 		}
@@ -804,8 +804,8 @@ export default class App extends Component {
 				}
 			}
 
-			if (buf.messages.length > 0) {
-				let lastMsg = buf.messages[buf.messages.length - 1];
+			let lastMsg = buf.messages.findLast((m) => !m.isLocal);
+			if (lastMsg) {
 				let stored = {
 					name: buf.name,
 					server: client.params,
@@ -1449,7 +1449,6 @@ export default class App extends Component {
 				return [SERVER_BUFFER];
 			}
 			return [];
-		case "AWAY":
 		case "CHGHOST":
 		case "ACCOUNT":
 			// Shown in the channels we share with them, as a QUIT would be
@@ -1460,6 +1459,7 @@ export default class App extends Component {
 			return [...this.state.buffers.values()]
 				.filter((buf) => buf.server === serverID && buf.type === BufferType.CHANNEL && buf.members.has(msg.prefix.name))
 				.map((buf) => buf.name);
+		case "AWAY":
 		case "SETNAME":
 		case "CAP":
 		case "AUTHENTICATE":
@@ -1508,8 +1508,16 @@ export default class App extends Component {
 
 		this.setState((state) => State.handleMessage(state, msg, serverID, client));
 
+		// The answer to a /cap typed by the user
+		if (msg.command === "CAP" && client.capRequestedUntil > Date.now()) {
+			this.addLocalNotice("CAP " + msg.params.slice(1).join(" "));
+		}
+
 		// The answer to /names #channel for a channel we're not in
 		let req = client.namesRequested;
+		if (req && req.until < Date.now()) {
+			req = client.namesRequested = null;
+		}
 		if (req && msg.command === irc.RPL_NAMREPLY && client.cm(msg.params[2]) === client.cm(req.channel)) {
 			req.names.push(...msg.params[3].split(" ").filter(Boolean));
 		} else if (req && msg.command === irc.RPL_ENDOFNAMES && client.cm(msg.params[1]) === client.cm(req.channel)) {
@@ -1520,7 +1528,12 @@ export default class App extends Component {
 		// Leaving a channel, by hand, from another client or by SAPART,
 		// takes it off the list (a kick keeps it, to see why).
 		if (msg.command === "PART" && client.isMyNick(msg.prefix.name)) {
-			this.close({ server: serverID, name: msg.params[0] });
+			let name = msg.params[0];
+			if (client.cycling && client.cm(client.cycling) === client.cm(name)) {
+				client.cycling = null; // /cycle: the JOIN follows
+			} else {
+				this.close({ server: serverID, name }, { sendPart: false });
+			}
 		}
 
 		if (msg.command === "TAGMSG") {
@@ -1806,8 +1819,8 @@ export default class App extends Component {
 			// If we already have messages stored for the target,
 			// fetch all messages we've missed
 			let buf = State.getBuffer(this.state, { server: serverID, name: target.name });
-			if (buf && buf.messages.length > 0) {
-				let lastMsg = buf.messages[buf.messages.length - 1];
+			let lastMsg = buf && buf.messages.findLast((m) => !m.isLocal);
+			if (lastMsg) {
 				from = receiptFromMessage(lastMsg);
 			}
 
@@ -2233,7 +2246,7 @@ export default class App extends Component {
 		}
 	}
 
-	close(id, { keepDrafts = false } = {}) {
+	close(id, { keepDrafts = false, sendPart = true } = {}) {
 		let buf = State.getBuffer(this.state, id);
 		if (!buf) {
 			return;
@@ -2299,7 +2312,7 @@ export default class App extends Component {
 			}
 			break;
 		case BufferType.CHANNEL:
-			if (buf.joined) {
+			if (buf.joined && sendPart) {
 				client.send({ command: "PART", params: [buf.name] });
 			}
 			// fallthrough
@@ -2405,6 +2418,7 @@ export default class App extends Component {
 			prefix: { name: "*" },
 			params: ["*", text],
 			tags: { time: irc.formatDate(new Date()) },
+			isLocal: true,
 		};
 		this.setState((state) => State.addMessage(state, msg, { server: buf.server, name: buf.name }));
 	}
