@@ -1731,6 +1731,7 @@ html[data-no-mention-colors] #buffer .mention {
 	outline-offset: 1px;
 }
 .formatter-more {
+	display: block;
 	margin-top: 8px;
 	padding: 4px 0;
 	border: 0;
@@ -1794,22 +1795,21 @@ html[data-no-mention-colors] #buffer .mention {
 	line-height: 1;
 	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 }
+/* Keep on the left, Clear formatting on the right, on their own line. */
 .formatter-foot {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 6px 12px;
-	margin-top: 8px;
+	margin-top: 10px;
+	padding-top: 8px;
+	border-top: 1px solid color-mix(in srgb, var(--main-color) 15%, transparent);
 	font-size: 0.85em;
-}
-.formatter-foot .formatter-more {
-	margin-top: 0;
 }
 .formatter-keep {
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	margin-left: auto;
 	cursor: pointer;
 }
 .formatter-reset {

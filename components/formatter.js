@@ -110,10 +110,10 @@ export default class Formatter extends Component {
 				</div>
 				<div class="formatter-swatches">${base}</div>
 				${extended}
+				<button type="button" class="formatter-more" onMouseDown=${keepFocus}
+					onClick=${() => this.setState((s) => ({ more: !s.more }))}
+				>${this.state.more ? "Fewer colours" : "More colours"}</button>
 				<div class="formatter-foot">
-					<button type="button" class="formatter-more" onMouseDown=${keepFocus}
-						onClick=${() => this.setState((s) => ({ more: !s.more }))}
-					>${this.state.more ? "Fewer colours" : "More colours"}</button>
 					<label class="formatter-keep">
 						<input type="checkbox" checked=${keep} onClick=${(event) => onKeep(event.target.checked)}/>
 						Keep for next messages
