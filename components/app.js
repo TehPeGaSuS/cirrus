@@ -1509,8 +1509,14 @@ export default class App extends Component {
 		this.setState((state) => State.handleMessage(state, msg, serverID, client));
 
 		// The answer to a /cap typed by the user
-		if (msg.command === "CAP" && client.capRequestedUntil > Date.now()) {
-			this.addLocalNotice("CAP " + msg.params.slice(1).join(" "));
+		// and the server's own CAP NEW / DEL, in the server tab (LoungeChat)
+		if (msg.command === "CAP") {
+			let sub = (msg.params[1] || "").toUpperCase();
+			if (client.capRequestedUntil > Date.now()) {
+				this.addLocalNotice("CAP " + msg.params.slice(1).join(" "));
+			} else if ((sub === "NEW" || sub === "DEL") && client.status === Client.Status.REGISTERED) {
+				this.addLocalNotice("CAP " + msg.params.slice(1).join(" "), { server: serverID, name: SERVER_BUFFER });
+			}
 		}
 
 		// The answer to /names #channel for a channel we're not in
@@ -2408,8 +2414,8 @@ export default class App extends Component {
 
 	// A line only we see, in the open conversation: command output such as
 	// /names and /cap.
-	addLocalNotice(text) {
-		let buf = this.state.buffers.get(this.state.activeBuffer);
+	addLocalNotice(text, bufID) {
+		let buf = bufID ? State.getBuffer(this.state, bufID) : this.state.buffers.get(this.state.activeBuffer);
 		if (!buf) {
 			return;
 		}
