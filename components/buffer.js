@@ -1011,7 +1011,7 @@ class ProtocolHandlerNagger extends Component {
 	}
 }
 
-function AccountNagger({ server, onAuthClick, onRegisterClick }) {
+function AccountNagger({ server, canRegister, onAuthClick, onRegisterClick }) {
 	let accDesc = "an account on this server";
 	if (server.name) {
 		accDesc = "a " + server.name + " account";
@@ -1027,7 +1027,7 @@ function AccountNagger({ server, onAuthClick, onRegisterClick }) {
 	}
 
 	let msg;
-	if (server.supportsAccountRegistration) {
+	if (server.supportsAccountRegistration || canRegister) {
 		msg = html`You're not logged in. <a href="#" onClick=${handleAuthClick}>Log in</a> or <a href="#" onClick=${handleRegisterClick}>register</a> ${accDesc}.`;
 	} else {
 		msg = html`You're not logged in. <a href="#" onClick=${handleAuthClick}>Log in</a> if you have ${accDesc}.`;
@@ -1096,6 +1096,7 @@ export default class Buffer extends Component {
 			children.push(html`
 				<${AccountNagger}
 					server=${server}
+					canRegister=${this.props.canRegister}
 					onAuthClick=${this.props.onAuthClick}
 					onRegisterClick=${this.props.onRegisterClick}
 				/>

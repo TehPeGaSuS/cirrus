@@ -319,12 +319,18 @@ function serverMenu(app, buf) {
 			items.push(["manage", "Manage network…"]);
 		}
 	}
+	if (app.canRegister(buf.server) && !isBouncerRoot) {
+		items.push(["register", "Register nickname…"]);
+	}
 	items.push(null, ["close", "Disconnect", true]);
 	return {
 		title: getServerName(server, network),
 		items,
 		onSelect: (action) => {
 			switch (action) {
+			case "register":
+				app.handleRegisterClick(buf.server);
+				break;
 			case "read":
 				unread.forEach((b) => app.markBufferAsRead(b.id));
 				break;

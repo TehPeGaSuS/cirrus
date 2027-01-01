@@ -131,6 +131,42 @@ app's name, `shortName` the name under its icon (`name` when unset) and
 the new name on their next manifest check, about once a day in Chrome; an app
 already installed may keep the old one until it is reinstalled.
 
+## Default settings
+
+```json
+"settings": {
+	"theme": "cloud-dusk",
+	"density": "compact",
+	"fontSize": 15
+}
+```
+
+Defaults for the Settings dialog on this webchat. Users still change them; only
+their *differences* from these are saved, so whatever they never touched
+follows the config. Keys are those of `settings` in `state.js`.
+
+## Leave confirmation
+
+`"confirmLeave": false` stops the browser's "Leave site?" question on a
+refresh or close while connected (on by default).
+
+## Nick registration
+
+```json
+"register": {
+	"email": "required",
+	"confirm": true
+}
+```
+
+For servers without IRCv3 `draft/account-registration`: "Register nickname…"
+in the server tab's menu (and "register" in the not-logged-in line) sends
+`NICKSERV REGISTER <password> [<email>]`. `email`: `required`, `optional`
+(default) or `none`, to match NickServ. `confirm: true` then asks for the
+e-mailed code and sends `NICKSERV CONFIRM REGISTER <code>` (Anope 2.1). The
+password is saved for the next visit once NickServ logs the user in, if they
+chose to be remembered. Leave the block out to turn this off.
+
 ## Emoji picker
 
 On computers, the smiley button next to the message box opens an emoji and

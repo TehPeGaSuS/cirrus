@@ -386,7 +386,11 @@ export default class App extends Component {
 		this.addIgnore = this.addIgnore.bind(this);
 		this.removeIgnore = this.removeIgnore.bind(this);
 		this.handleWindowHashChange = this.handleWindowHashChange.bind(this);
+		this.handleBeforeUnload = this.handleBeforeUnload.bind(this);
 
+		// The built-in defaults, then config.json's "settings" (handleConfig);
+		// only what the user changed from those is saved.
+		this.defaultSettings = { ...this.state.settings };
 		this.state.settings = {
 			...this.state.settings,
 			...store.settings.load(),
@@ -436,6 +440,14 @@ export default class App extends Component {
 	 *   done in fillConnectParams)
 	 */
 	async handleConfig(config) {
+		if (config.settings && typeof config.settings === "object") {
+			this.defaultSettings = { ...this.defaultSettings, ...config.settings };
+			let settings = { ...this.defaultSettings, ...(store.settings.load() || {}) };
+			this.setState({ settings });
+			applyTheme(settings.theme);
+			applyDisplay(settings);
+			this.lastDisplay = null;
+		}
 		let connectParams = { ...this.state.connectParams };
 
 		setAvatarConfig(config.avatars);
@@ -1580,6 +1592,9 @@ export default class App extends Component {
 
 		let target, channel;
 		switch (msg.command) {
+		case "900": // RPL_LOGGEDIN <nick> <prefix> <account> :...
+			this.savePendingRegistration(serverID, msg.params[2]);
+			break;
 		case irc.RPL_WELCOME:
 			this.fetchBacklog(serverID);
 			if (client.supportsMetadata()) {
@@ -3065,13 +3080,33 @@ export default class App extends Component {
 		this.setDialogLoading(promise);
 	}
 
+	// config.json "register": NickServ registration where the server has
+	// no draft/account-registration. Only while not logged in.
+	canRegister(serverID) {
+		let server = this.state.servers.get(serverID);
+		if (!server || server.account || server.status !== ServerStatus.REGISTERED) {
+			return false;
+		}
+		return server.supportsAccountRegistration || Boolean(this.config.register);
+	}
+
 	handleRegisterClick(serverID) {
 		let client = this.clients.get(serverID);
+		let server = this.state.servers.get(serverID);
+		if (!server.supportsAccountRegistration) {
+			let cfg = this.config.register || {};
+			this.openDialog("register", { serverID, nickserv: true, nick: client.nick, emailRequired: cfg.email === "required", noEmail: cfg.email === "none" });
+			return;
+		}
 		let emailRequired = client.checkAccountRegistrationCap("email-required");
 		this.openDialog("register", { emailRequired });
 	}
 
 	handleRegisterSubmit(email, password) {
+		if (this.state.dialogData && this.state.dialogData.nickserv) {
+			this.registerWithNickServ(this.state.dialogData.serverID, email, password);
+			return;
+		}
 		let serverID = State.getActiveServerID(this.state);
 		let client = this.clients.get(serverID);
 		// TODO: show registration status (pending/error) in dialog
@@ -3106,7 +3141,50 @@ export default class App extends Component {
 		this.openDialog("verify", { account, message });
 	}
 
+	// NickServ answers in NOTICEs, so the outcome shows in the server tab;
+	// the password is only saved for next time once the server says we
+	// are logged in (900), i.e. the registration went through.
+	registerWithNickServ(serverID, email, password) {
+		let client = this.clients.get(serverID);
+		let params = ["REGISTER", password];
+		if (email) {
+			params.push(email);
+		}
+		client.send({ command: "NICKSERV", params });
+		this.pendingRegistration = { serverID, nick: client.nick, password };
+		this.dismissDialog();
+		if ((this.config.register || {}).confirm) {
+			this.openDialog("verify", { serverID, nickserv: true, account: client.nick });
+		}
+	}
+
+	savePendingRegistration(serverID, account) {
+		let pending = this.pendingRegistration;
+		if (!pending || pending.serverID !== serverID) {
+			return;
+		}
+		this.pendingRegistration = null;
+		// A failed REGISTER followed by IDENTIFY to another account must not
+		// save this password for it.
+		let client = this.clients.get(serverID);
+		if (!account || client.cm(account) !== client.cm(pending.nick)) {
+			return;
+		}
+		if (client !== this.clients.values().next().value) {
+			return;
+		}
+		let autoconnect = store.autoconnect.load();
+		if (autoconnect) {
+			store.autoconnect.put({ ...autoconnect, saslPlain: { username: account, password: pending.password } });
+		}
+	}
+
 	handleVerifySubmit(code) {
+		if (this.state.dialogData && this.state.dialogData.nickserv) {
+			this.clients.get(this.state.dialogData.serverID)?.send({ command: "NICKSERV", params: ["CONFIRM", "REGISTER", code] });
+			this.dismissDialog();
+			return;
+		}
 		let serverID = State.getActiveServerID(this.state);
 		let client = this.clients.get(serverID);
 		// TODO: display verification status (pending/error) in dialog
@@ -3194,7 +3272,13 @@ export default class App extends Component {
 	}
 
 	handleSettingsChange(settings) {
-		store.settings.put(settings);
+		let changed = {};
+		for (let [k, v] of Object.entries(settings)) {
+			if (JSON.stringify(v) !== JSON.stringify(this.defaultSettings[k])) {
+				changed[k] = v;
+			}
+		}
+		store.settings.put(changed);
 		this.setState({ settings });
 		applyTheme(settings.theme);
 		applyDisplay(settings);
@@ -3289,7 +3373,22 @@ export default class App extends Component {
 		}
 	}
 
+	handleBeforeUnload(event) {
+		// Ask before a refresh/close drops the IRC connection ("confirmLeave": false disables it)
+		if (this.config.confirmLeave === false) {
+			return;
+		}
+		for (let client of this.clients.values()) {
+			if (client.status !== Client.Status.DISCONNECTED) {
+				event.preventDefault();
+				event.returnValue = "";
+				return;
+			}
+		}
+	}
+
 	componentDidMount() {
+		window.addEventListener("beforeunload", this.handleBeforeUnload);
 		this.typingPruneInterval = setInterval(() => this.pruneTyping(), 1000);
 		this.baseTitle = this.baseTitle || document.title;
 		setupKeybindings(this);
@@ -3299,6 +3398,7 @@ export default class App extends Component {
 	}
 
 	componentWillUnmount() {
+		window.removeEventListener("beforeunload", this.handleBeforeUnload);
 		clearInterval(this.typingPruneInterval);
 		document.title = this.baseTitle;
 		window.removeEventListener("focus", this.handleWindowFocus);
@@ -3584,7 +3684,7 @@ export default class App extends Component {
 				dialogBody = html`<p>Creating account…</p>`;
 			} else {
 				dialogBody = html`
-					<${RegisterForm} emailRequired=${dialogData.emailRequired} onSubmit=${this.handleRegisterSubmit}/>
+					<${RegisterForm} emailRequired=${dialogData.emailRequired} noEmail=${dialogData.noEmail} nick=${dialogData.nick} onSubmit=${this.handleRegisterSubmit}/>
 				`;
 			}
 			dialog = html`
@@ -3598,7 +3698,7 @@ export default class App extends Component {
 				dialogBody = html`<p>Verifying account…</p>`;
 			} else {
 				dialogBody = html`
-					<${VerifyForm} account=${dialogData.account} message=${dialogData.message} onSubmit=${this.handleVerifySubmit}/>
+					<${VerifyForm} account=${dialogData.account} message=${dialogData.message} nickserv=${dialogData.nickserv} onSubmit=${this.handleVerifySubmit}/>
 				`;
 			}
 			dialog = html`
@@ -3788,6 +3888,7 @@ export default class App extends Component {
 						onChannelClick=${this.handleChannelClick}
 						onNickClick=${this.handleNickClick}
 						onAuthClick=${() => this.handleAuthClick(activeBuffer.server)}
+						canRegister=${Boolean(this.config.register)}
 						onRegisterClick=${() => this.handleRegisterClick(activeBuffer.server)}
 						onVerifyClick=${this.handleVerifyClick}
 						onReplyClick=${(msg) => this.jumpToMessage(activeBuffer.id, msg)}

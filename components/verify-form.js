@@ -28,9 +28,12 @@ export default class RegisterForm extends Component {
 	render() {
 		return html`
 			<form onInput=${this.handleInput} onSubmit=${this.handleSubmit}>
-				<p>Your account <strong>${this.props.account}</strong> has been created, but a verification code is required to complete the registration.</p>
-
-				<p>${linkify(this.props.message)}</p>
+				${this.props.nickserv ? html`
+					<p>If NickServ accepted <strong>${this.props.account}</strong>, it sent a code to your e-mail. Enter it here to confirm the registration.</p>
+				` : html`
+					<p>Your account <strong>${this.props.account}</strong> has been created, but a verification code is required to complete the registration.</p>
+					<p>${linkify(this.props.message)}</p>
+				`}
 
 				<label>
 					Verification code:<br/>

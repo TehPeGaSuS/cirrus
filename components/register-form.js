@@ -29,7 +29,10 @@ export default class RegisterForm extends Component {
 	render() {
 		return html`
 			<form onInput=${this.handleInput} onSubmit=${this.handleSubmit}>
-				<label>
+				${this.props.nick ? html`
+					<p>Registers your current nickname, <strong>${this.props.nick}</strong>. NickServ's reply shows in the server tab.</p>
+				` : null}
+				${this.props.noEmail ? null : html`<label>
 					E-mail:<br/>
 					<input
 						type="email"
@@ -40,7 +43,7 @@ export default class RegisterForm extends Component {
 						autofocus
 					/>
 				</label>
-				<br/><br/>
+				<br/><br/>`}
 
 				<label>
 					Password:<br/>
