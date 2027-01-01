@@ -1491,6 +1491,12 @@ export default class App extends Component {
 
 		this.setState((state) => State.handleMessage(state, msg, serverID, client));
 
+		// Leaving a channel, by hand, from another client or by SAPART,
+		// takes it off the list (a kick keeps it, to see why).
+		if (msg.command === "PART" && client.isMyNick(msg.prefix.name)) {
+			this.close({ server: serverID, name: msg.params[0] });
+		}
+
 		if (msg.command === "TAGMSG") {
 			this.handleTypingMessage(serverID, msg);
 			this.handleReaction(serverID, msg);
@@ -2721,7 +2727,21 @@ export default class App extends Component {
 			return [];
 		}
 		let ignore = this.state.settings.nickIgnoreChars ?? DEFAULT_IGNORE_CHARS;
-		return matchNicks(buf.members.keys(), prefix, ignore);
+		let nicks = matchNicks(buf.members.keys(), prefix, ignore);
+		// Who spoke last comes first, then the rest as before (LoungeChat)
+		let client = this.clients.get(buf.server);
+		let recent = new Map();
+		for (let i = buf.messages.length - 1; i >= 0 && recent.size < 50; i--) {
+			let msg = buf.messages[i];
+			if ((msg.command === "PRIVMSG" || msg.command === "NOTICE") && msg.prefix && !(client && client.isMyNick(msg.prefix.name))) {
+				let key = msg.prefix.name.toLowerCase();
+				if (!recent.has(key)) {
+					recent.set(key, recent.size);
+				}
+			}
+		}
+		let rank = (nick) => recent.get(nick.toLowerCase()) ?? Infinity;
+		return nicks.map((nick, i) => [nick, i]).sort((a, b) => (rank(a[0]) - rank(b[0])) || (a[1] - b[1])).map(([nick]) => nick);
 	}
 
 	openHelp() {
