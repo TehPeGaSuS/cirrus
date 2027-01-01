@@ -2361,6 +2361,22 @@ export default class App extends Component {
 		}
 	}
 
+	// A line only we see, in the open conversation: command output such as
+	// /names and /cap.
+	addLocalNotice(text) {
+		let buf = this.state.buffers.get(this.state.activeBuffer);
+		if (!buf) {
+			return;
+		}
+		let msg = {
+			command: "NOTICE",
+			prefix: { name: "*" },
+			params: ["*", text],
+			tags: { time: irc.formatDate(new Date()) },
+		};
+		this.setState((state) => State.addMessage(state, msg, { server: buf.server, name: buf.name }));
+	}
+
 	privmsg(target, text) {
 		if (target === SERVER_BUFFER) {
 			this.showError("Cannot send message in server buffer");

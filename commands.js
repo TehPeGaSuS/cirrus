@@ -212,6 +212,59 @@ const commands = [
 	},
 	ban,
 	{
+		name: "back",
+		description: "Clear your away message",
+		execute: (app, args) => {
+			getActiveClient(app).send({ command: "AWAY", params: [] });
+		},
+	},
+	{
+		name: "cap",
+		usage: "[ls|list|req <caps>]",
+		description: "Show the IRCv3 capabilities, or send a CAP command",
+		execute: (app, args) => {
+			let client = getActiveClient(app);
+			if (args.length > 0) {
+				client.send({ command: "CAP", params: args });
+				return;
+			}
+			let enabled = [...client.caps.enabled].sort();
+			let others = [...client.caps.available.keys()].filter((cap) => !client.caps.enabled.has(cap)).sort();
+			app.addLocalNotice("Enabled capabilities: " + (enabled.join(" ") || "—"));
+			app.addLocalNotice("Also supported by the server: " + (others.join(" ") || "—"));
+		},
+	},
+	{
+		name: "cycle",
+		usage: "[channel] [reason]",
+		description: "Leave and join a channel again",
+		execute: (app, args) => {
+			let client = getActiveClient(app);
+			let channel = args[0] && client.isChannel(args[0]) ? args.shift() : getActiveChannel(app);
+			let params = [channel];
+			if (args.length > 0) {
+				params.push(args.join(" "));
+			}
+			client.send({ command: "PART", params });
+			client.send({ command: "JOIN", params: [channel] });
+		},
+	},
+	{
+		name: "names",
+		description: "List the users of the current channel",
+		execute: (app, args) => {
+			let buf = app.state.buffers.get(app.state.activeBuffer);
+			if (!buf || buf.type !== BufferType.CHANNEL) {
+				throw new Error("Not in a channel");
+			}
+			let members = [...buf.members].sort((a, b) => {
+				let ra = a[1] ? "~&@%+".indexOf(a[1][0]) : 9, rb = b[1] ? "~&@%+".indexOf(b[1][0]) : 9;
+				return ra - rb || a[0].localeCompare(b[0], undefined, { sensitivity: "base" });
+			}).map(([nick, prefix]) => (prefix ? prefix[0] : "") + nick);
+			app.addLocalNotice(`Users in ${buf.name} (${members.length}): ${members.join(" ")}`);
+		},
+	},
+	{
 		name: "boast",
 		description: "Count your networks, channels and conversations into the message box",
 		execute: (app, args) => {
@@ -512,6 +565,30 @@ const commands = [
 		},
 	},
 	{
+		name: "tableflip",
+		usage: "[text]",
+		description: "Send (╯°□°)╯︵ ┻━┻, after any text",
+		execute: (app, args) => {
+			app.privmsg(getActiveTarget(app), [...args, "(╯°□°)╯︵ ┻━┻"].join(" ").trim());
+		},
+	},
+	{
+		name: "unflip",
+		usage: "[text]",
+		description: "Send ┬─┬ノ( º _ ºノ), after any text",
+		execute: (app, args) => {
+			app.privmsg(getActiveTarget(app), [...args, "┬─┬ノ( º _ ºノ)"].join(" ").trim());
+		},
+	},
+	{
+		name: "lenny",
+		usage: "[text]",
+		description: "Send ( ͡° ͜ʖ ͡°), after any text",
+		execute: (app, args) => {
+			app.privmsg(getActiveTarget(app), [...args, "( ͡° ͜ʖ ͡°)"].join(" ").trim());
+		},
+	},
+	{
 		name: "shrug",
 		usage: "[text]",
 		description: "Send ¯\\_(ツ)_/¯, after any text",
@@ -644,5 +721,16 @@ const commands = [
 		},
 	},
 ];
+
+// /umode <modes>: WeeChat's "mode $nick"
+commands.push({
+	name: "umode",
+	usage: "<modes>",
+	description: "Set your own user modes",
+	execute: (app, args) => {
+		let client = getActiveClient(app);
+		client.send({ command: "MODE", params: [client.nick, ...args] });
+	},
+});
 
 export default new Map(commands.map((cmd) => [cmd.name, cmd]));
