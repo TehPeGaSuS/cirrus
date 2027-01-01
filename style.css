@@ -3484,3 +3484,79 @@ select.radio-station option {
 	50%, 65% { transform: translateX(var(--marquee-shift, 0)); }
 	100% { transform: translateX(0); }
 }
+
+/* Public webchat connect form (config.connect) */
+#connect form.connect-public {
+	max-width: 460px;
+}
+.connect-public h3 {
+	margin: 22px 0 10px;
+	padding-bottom: 6px;
+	font-size: 1.05rem;
+	font-weight: 400;
+	opacity: 0.75;
+	border-bottom: 1px solid currentColor;
+	border-bottom-color: color-mix(in srgb, currentColor 25%, transparent);
+}
+.connect-public .connect-row {
+	display: grid;
+	grid-template-columns: 7.5em 1fr;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 10px;
+}
+.connect-public .connect-row input {
+	width: 100%;
+	box-sizing: border-box;
+	margin-top: 0 !important;
+}
+.connect-public > label {
+	display: block;
+	margin: 8px 0;
+}
+.connect-public .connect-agreement {
+	margin: 18px 0 !important;
+}
+.connect-public > button {
+	width: 100%;
+	margin-top: 8px;
+}
+@media (max-width: 480px) {
+	.connect-public .connect-row {
+		grid-template-columns: 1fr;
+		gap: 4px;
+	}
+}
+
+/* Network branding (config.branding) */
+.brand-logo img {
+	display: block;
+	max-width: 100%;
+	height: auto;
+}
+.brand-logo.brand-sidebar {
+	padding: 10px 12px 6px;
+	display: flex;
+	justify-content: center;
+}
+.brand-logo.brand-sidebar img {
+	height: 48px;
+	width: auto;
+}
+.brand-logo.brand-connect {
+	display: flex;
+	justify-content: center;
+	margin-bottom: 16px;
+}
+.brand-logo.brand-connect img {
+	height: 96px;
+	width: auto;
+}
+html[data-brand-accent] #connect form.connect-public > button {
+	background: var(--brand-accent);
+	border-color: var(--brand-accent);
+	color: #fff;
+}
+#connect form.connect-public > h2 {
+	text-align: center;
+}

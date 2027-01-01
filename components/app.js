@@ -17,6 +17,7 @@ import * as oauth2 from "../lib/oauth2.js";
 import Buffer from "./buffer.js";
 import BufferList from "./buffer-list.js";
 import Radio from "./radio.js";
+import { applyBranding, Logo } from "./branding.js";
 import BufferHeader from "./buffer-header.js";
 import MemberList from "./member-list.js";
 import ContextMenu from "./context-menu.js";
@@ -25,7 +26,7 @@ import BanList from "./ban-list.js";
 import IgnoreList from "./ignore-list.js";
 import WhoisCard from "./whois-card.js";
 import ConfirmOpenBuffer from "./confirm-open-buffer.js";
-import ConnectForm from "./connect-form.js";
+import ConnectForm, { rememberLogin } from "./connect-form.js";
 import ThemeSwitcher from "./theme-switcher.js";
 import JoinForm from "./join-form.js";
 import Help from "./help.js";
@@ -532,17 +533,13 @@ export default class App extends Component {
 
 		this.config = config;
 
-		// branding.name: the page title, saved for title.js on the next load
+		// branding: page title (saved for title.js), favicon, accent colour
 		let brandName = config.branding && config.branding.name;
 		if (typeof brandName === "string" && brandName.trim()) {
 			this.baseTitle = brandName;
-			document.title = brandName;
-			try {
-				localStorage.setItem("cirrus_title", brandName);
-			} catch {
-				// Storage blocked: index.html's title shows until here
-			}
+			applyBranding(config.branding);
 		} else {
+			applyBranding(config.branding);
 			try {
 				localStorage.removeItem("cirrus_title");
 			} catch {
@@ -553,7 +550,28 @@ export default class App extends Component {
 		if (!connectParams.nick && connectParams.autoconnect) {
 			connectParams.nick = "user-*";
 		}
-		if (connectParams.nick && connectParams.nick.includes("*")) {
+		if (connectParams.nick && connectParams.nick.includes("?")) {
+			// TheLounge-style guest nicks: "Guest-????" -> "Guest-6683".
+			// Kept in sessionStorage, so reloads in the same tab reuse it and
+			// a new tab gets a new one.
+			let template = connectParams.nick;
+			let kept = null;
+			try {
+				kept = JSON.parse(sessionStorage.getItem("cirrus_guestNick"));
+			} catch {
+				// Storage blocked or garbled: generate a new one.
+			}
+			if (kept && kept.template === template && kept.nick) {
+				connectParams.nick = kept.nick;
+			} else {
+				connectParams.nick = template.replace(/\?/g, () => String(Math.floor(Math.random() * 10)));
+				try {
+					sessionStorage.setItem("cirrus_guestNick", JSON.stringify({ template, nick: connectParams.nick }));
+				} catch {
+					// Not kept across reloads then.
+				}
+			}
+		}		if (connectParams.nick && connectParams.nick.includes("*")) {
 			let placeholder = Math.random().toString(36).substr(2, 7);
 			connectParams.nick = connectParams.nick.replace("*", placeholder);
 		}
@@ -3178,6 +3196,11 @@ export default class App extends Component {
 		if (autoconnect) {
 			store.autoconnect.put({ ...autoconnect, saslPlain: { username: account, password: pending.password } });
 		}
+		// The public form's "Remember me" fills the new account in next time
+		let saved = store.rememberedLogin.load();
+		if (saved) {
+			rememberLogin({ remember: true, nick: saved.nick, channels: saved.channels, account, password: pending.password });
+		}
 	}
 
 	handleVerifySubmit(code) {
@@ -3445,6 +3468,8 @@ export default class App extends Component {
 						error=${this.state.error}
 						params=${this.state.connectParams}
 						auth=${this.config.server.auth}
+						branding=${this.config.branding || null}
+						connect=${this.config.connect || null}
 						connecting=${connecting}
 						onSubmit=${this.handleConnectSubmit}
 					/>
@@ -3552,7 +3577,7 @@ export default class App extends Component {
 		case "help":
 			dialog = html`
 				<${Dialog} title="Help" onDismiss=${this.dismissDialog}>
-					<${Help}/>
+					<${Help} branding=${this.config.branding}/>
 				</>
 			`;
 			break;
@@ -3852,7 +3877,9 @@ export default class App extends Component {
 				class=${this.state.openPanels.bufferList ? "expand" : ""}
 			>
 				<${BufferList}
-					header=${this.config.radio && Array.isArray(this.config.radio.stations) ? html`
+					header=${html`
+					${this.config.branding && this.config.branding.sidebarLogo ? html`<${Logo} branding=${this.config.branding} className="brand-sidebar"/>` : null}
+					${this.config.radio && Array.isArray(this.config.radio.stations) ? html`
 						<${Radio}
 							config=${this.config.radio}
 							onChannelClick=${(ch) => {
@@ -3863,6 +3890,7 @@ export default class App extends Component {
 							}}
 						/>
 					` : null}
+					`}
 					buffers=${this.state.buffers}
 					servers=${this.state.servers}
 					bouncerNetworks=${this.state.bouncerNetworks}

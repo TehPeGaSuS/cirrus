@@ -118,18 +118,75 @@ Only `https:` addresses are loaded.
 "branding": {
 	"name": "Example IRC",
 	"shortName": "Example",
-	"themeColor": "#0f766e"
+	"network": "Example",
+	"logo": "img/logo.svg",
+	"logoDark": "img/logo-dark.svg",
+	"sidebarLogo": false,
+	"favicon": "img/favicon.svg",
+	"accent": "#6b8e23",
+	"themeColor": "#0f766e",
+	"url": "https://example.org",
+	"source": "https://github.com/you/cirrus"
 }
 ```
 
-All optional. `name` is the page title (instead of "Cirrus IRC client"),
-also from the first moment on later visits. `make` also writes the three keys
-into the installed app's manifest (`dist/manifest.webmanifest`): `name` is the
-app's name, `shortName` the name under its icon (`name` when unset) and
-`themeColor` the colour of its title bar on phones. After changing them in
-`dist/config.json`, run `make manifest` (no rebuild needed). Browsers pick up
-the new name on their next manifest check, about once a day in Chrome; an app
-already installed may keep the old one until it is reinstalled.
+All optional.
+
+- `name`: the page title (instead of "Cirrus IRC client"), also from the first
+  moment on later visits, and "<name> runs Cirrus" in Help.
+- `network`: the short network name in the connect heading ("Connect to
+  Example"; "Connect to IRC" without it; `connect.title` overrides both).
+- `logo`: shown on the connect page (`logoDark` when the system is in dark
+  mode, `url` makes it a link); `sidebarLogo: true` also shows it at the top of
+  the sidebar.
+- `favicon`: the browser tab's icon.
+- `accent`: colours the Connect button, the radio's slider and the Cloud
+  themes' accent.
+- `source`: the AGPL source link in Help. Set it when you run changed code.
+
+`make` also writes `name`, `shortName` and `themeColor` into the installed
+app's manifest (`dist/manifest.webmanifest`): `name` is the app's name,
+`shortName` the name under its icon (`name` when unset) and `themeColor` the
+colour of its title bar on phones. After changing them in `dist/config.json`,
+run `make manifest` (no rebuild needed). Browsers pick up the new name on
+their next manifest check, about once a day in Chrome; an app already
+installed may keep the old one until it is reinstalled.
+
+## Public connect form
+
+The optional `connect` object swaps the login screen for a TheLounge-style
+guest form: nick, editable channel list, "No authentication" / "Username +
+password (SASL PLAIN)", "Remember me", and an optional agreement checkbox.
+The server URL is always `server.url`, never shown.
+
+- `title`: the form heading, overriding "Connect to <branding.network>".
+- `agreement`: `privacy` and/or `terms` URLs. When set, the user must tick "I
+  agree to the Privacy Policy and the Terms of Service" each time.
+
+"Remember me" fills the form in on the next visit (nick, channels, and the
+SASL account and password, the password encrypted in the browser); it never
+connects by itself, so the agreement is accepted every time.
+
+`server.nick` may contain `?` characters, each replaced by a random digit
+(`Guest-????` becomes `Guest-6683`), kept across reloads of the same tab.
+`server.autojoin` fills in the channel field.
+
+```json
+{
+	"server": {
+		"url": "wss://irc.example.org/",
+		"nick": "Guest-????",
+		"autojoin": "#lobby"
+	},
+	"connect": {
+		"title": "Chat on Example",
+		"agreement": {
+			"privacy": "https://example.org/privacy",
+			"terms": "https://example.org/terms"
+		}
+	}
+}
+```
 
 ## Default settings
 

@@ -61,12 +61,14 @@ function CommandsHelp() {
 	return html`<dl>${l}</dl>`;
 }
 
-export default function Help() {
+export default function Help({ branding }) {
+	// AGPL: a webchat that changed the code links to its own source
+	let source = (branding && branding.source) || "https://github.com/TehPeGaSuS/cirrus";
 	return html`
 		<h3>About</h3>
 		<p>
-			<strong>Cirrus</strong> is a fork of <a href="https://codeberg.org/emersion/gamja" target="_blank" rel="noreferrer">gamja</a>, licensed under <a href="https://www.gnu.org/licenses/agpl-3.0.en.html" target="_blank" rel="noreferrer">AGPLv3</a>.
-			Source code is available <a href="https://github.com/TehPeGaSuS/cirrus" target="_blank" rel="noreferrer">on GitHub</a>.
+			${branding && branding.name ? html`<strong>${branding.name}</strong> runs ` : null}<strong>Cirrus</strong>, a fork of <a href="https://codeberg.org/emersion/gamja" target="_blank" rel="noreferrer">gamja</a>, licensed under <a href="https://www.gnu.org/licenses/agpl-3.0.en.html" target="_blank" rel="noreferrer">AGPLv3</a>.
+			Source code is available <a href=${source} target="_blank" rel="noreferrer">on GitHub</a>.
 		</p>
 
 		<h3>Key bindings</h3>
