@@ -16,6 +16,7 @@ import Client from "../lib/client.js";
 import * as oauth2 from "../lib/oauth2.js";
 import Buffer from "./buffer.js";
 import BufferList from "./buffer-list.js";
+import Radio from "./radio.js";
 import BufferHeader from "./buffer-header.js";
 import MemberList from "./member-list.js";
 import ContextMenu from "./context-menu.js";
@@ -3851,6 +3852,17 @@ export default class App extends Component {
 				class=${this.state.openPanels.bufferList ? "expand" : ""}
 			>
 				<${BufferList}
+					header=${this.config.radio && Array.isArray(this.config.radio.stations) ? html`
+						<${Radio}
+							config=${this.config.radio}
+							onChannelClick=${(ch) => {
+								let server = State.getActiveServerID(this.state) || this.state.servers.keys().next().value;
+								if (server !== undefined) {
+									this.open(ch, server);
+								}
+							}}
+						/>
+					` : null}
 					buffers=${this.state.buffers}
 					servers=${this.state.servers}
 					bouncerNetworks=${this.state.bouncerNetworks}

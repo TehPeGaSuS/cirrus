@@ -150,6 +150,27 @@ follows the config. Keys are those of `settings` in `state.js`.
 `"confirmLeave": false` stops the browser's "Leave site?" question on a
 refresh or close while connected (on by default).
 
+## Radio
+
+```json
+"radio": {
+	"volume": 0.5,
+	"stations": [{
+		"name": "OneFM",
+		"source": "https://radio.example.org/live.mp3",
+		"nowPlaying": "https://radio.example.org/status-json.xsl",
+		"channels": ["#Radio"]
+	}]
+}
+```
+
+A player at the top of the sidebar: play/stop, volume (remembered per
+browser), station picker when there are several. `nowPlaying` is optional and
+polled every 15 s: Icecast `status-json.xsl` (matched by mount), AzuraCast
+`/api/nowplaying/<id>`, Shoutcast v2 `/stats?json=1` (`songtitle`), any JSON with `title` (+ `artist`), or plain text (Shoutcast `/currentsong`). With no title, or none
+available, only the station name shows. It must allow CORS from the webchat's origin. `channels` are clickable links that
+join/open the channel.
+
 ## Nick registration
 
 ```json

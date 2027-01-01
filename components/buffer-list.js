@@ -246,6 +246,7 @@ export default class BufferList extends Component {
 
 		return html`
 			<div class="buffer-list-inner">
+				${props.header}
 				<div class="network-list-area">
 					<ul ref=${this.list} onScroll=${this.checkMentions} role="tablist" aria-label="Buffer list" class="network-list">
 						${items}
