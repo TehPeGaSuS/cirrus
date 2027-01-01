@@ -40,6 +40,9 @@ Optionally, [Parcel] can be used to build a minified version of gamja, in
     make        # = npm ci --no-audit --no-fund && npm run build
 
 Run it again after each `git pull`, then reload the page with Ctrl+Shift+R.
+With a `branding` section in `dist/config.json`, `make` also names the
+installed app after it; `make manifest` does only that, after editing the
+config.
 
 ## Configuration
 

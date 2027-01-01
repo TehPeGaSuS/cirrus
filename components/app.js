@@ -519,6 +519,24 @@ export default class App extends Component {
 
 		this.config = config;
 
+		// branding.name: the page title, saved for title.js on the next load
+		let brandName = config.branding && config.branding.name;
+		if (typeof brandName === "string" && brandName.trim()) {
+			this.baseTitle = brandName;
+			document.title = brandName;
+			try {
+				localStorage.setItem("cirrus_title", brandName);
+			} catch {
+				// Storage blocked: index.html's title shows until here
+			}
+		} else {
+			try {
+				localStorage.removeItem("cirrus_title");
+			} catch {
+				// Nothing saved then either
+			}
+		}
+
 		if (!connectParams.nick && connectParams.autoconnect) {
 			connectParams.nick = "user-*";
 		}
@@ -3273,7 +3291,7 @@ export default class App extends Component {
 
 	componentDidMount() {
 		this.typingPruneInterval = setInterval(() => this.pruneTyping(), 1000);
-		this.baseTitle = document.title;
+		this.baseTitle = this.baseTitle || document.title;
 		setupKeybindings(this);
 		window.addEventListener("focus", this.handleWindowFocus);
 		window.addEventListener("hashchange", this.handleWindowHashChange);

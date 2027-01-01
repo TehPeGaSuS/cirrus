@@ -112,6 +112,25 @@ connected directly to the IRC server.
 
 Only `https:` addresses are loaded.
 
+## Branding
+
+```json
+"branding": {
+	"name": "Example IRC",
+	"shortName": "Example",
+	"themeColor": "#0f766e"
+}
+```
+
+All optional. `name` is the page title (instead of "Cirrus IRC client"),
+also from the first moment on later visits. `make` also writes the three keys
+into the installed app's manifest (`dist/manifest.webmanifest`): `name` is the
+app's name, `shortName` the name under its icon (`name` when unset) and
+`themeColor` the colour of its title bar on phones. After changing them in
+`dist/config.json`, run `make manifest` (no rebuild needed). Browsers pick up
+the new name on their next manifest check, about once a day in Chrome; an app
+already installed may keep the old one until it is reinstalled.
+
 ## Emoji picker
 
 On computers, the smiley button next to the message box opens an emoji and
