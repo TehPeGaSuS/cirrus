@@ -1481,6 +1481,12 @@ html:not([data-density="extended"]) #buffer .nick-caret {
 	color: var(--gray);
 	font-variant-ligatures: none; /* keep "-->" as three characters */
 }
+/* Text exactly as typed: JetBrains Mono and others draw "***", ">=", "!="
+ * and the like as ligatures (the middle star of "***" raised). */
+#buffer, #buffer-header, .composer-preview, #composer textarea, .formatter-sample {
+	font-variant-ligatures: none;
+	font-feature-settings: "calt" 0, "liga" 0;
+}
 
 /* Display toggles (applyDisplay in components/app.js). */
 #buffer {
