@@ -1060,12 +1060,15 @@ export default class Composer extends Component {
 		if (sticky.keep && !isEmpty(sticky.st) && this.state.text) {
 			let st = sticky.st;
 			let fg = st.fg !== null && st.fg !== undefined ? COLORS[st.fg] : null;
-			let bg = st.bg !== null && st.bg !== undefined ? COLORS[st.bg] : null;
 			if (st.r) {
-				[fg, bg] = [bg || "var(--main-background)", fg || "var(--main-color)"];
+				// Reverse: the text takes the background colour
+				fg = st.bg !== null && st.bg !== undefined ? COLORS[st.bg] : null;
 			}
 			inputClass = ["b", "i", "u", "s", "m"].filter((k) => st[k]).map((k) => "sty-" + k).join(" ");
-			inputStyle = (fg ? `color: ${fg};` : "") + (bg ? `background: ${bg};` : "");
+			// Only the text colour: a text box can't put a background behind
+			// just the letters, and a whole coloured box looks wrong. The
+			// sample in the panel and the sent line show the background.
+			inputStyle = fg ? `color: ${fg};` : "";
 		}
 
 		let placeholder = "Type a message";
