@@ -774,6 +774,15 @@ export default class App extends Component {
 		this.markBufferAsRead(id);
 	}
 
+	// Every conversation of one network, or of all of them (/markall)
+	markAllAsRead(serverID) {
+		for (let buf of this.state.buffers.values()) {
+			if ((serverID === undefined || buf.server === serverID) && buf.unread !== Unread.NONE) {
+				this.markBufferAsRead(buf.id);
+			}
+		}
+	}
+
 	markBufferAsRead(id) {
 		let buf;
 		this.setState((state) => {

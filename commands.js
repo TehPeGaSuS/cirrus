@@ -250,6 +250,15 @@ const commands = [
 		},
 	},
 	{
+		name: "markall",
+		usage: "[-network]",
+		description: "Mark all conversations as read, or only this network's",
+		execute: (app, args) => {
+			let buf = app.state.buffers.get(app.state.activeBuffer);
+			app.markAllAsRead(args[0] === "-network" && buf ? buf.server : undefined);
+		},
+	},
+	{
 		name: "names",
 		usage: "[channel]",
 		description: "List the users of the current channel",
