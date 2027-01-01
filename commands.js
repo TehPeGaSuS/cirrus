@@ -251,9 +251,26 @@ const commands = [
 	},
 	{
 		name: "names",
+		usage: "[channel]",
 		description: "List the users of the current channel",
 		execute: (app, args) => {
+			let client = getActiveClient(app);
 			let buf = app.state.buffers.get(app.state.activeBuffer);
+			if (args[0]) {
+				// Another channel: ours if we're in it, else ask the server
+				let other = null;
+				for (let b of app.state.buffers.values()) {
+					if (buf && b.server === buf.server && b.type === BufferType.CHANNEL && b.joined && client.cm(b.name) === client.cm(args[0])) {
+						other = b;
+					}
+				}
+				if (!other) {
+					client.namesRequested = { channel: args[0], names: [] };
+					client.send({ command: "NAMES", params: [args[0]] });
+					return;
+				}
+				buf = other;
+			}
 			if (!buf || buf.type !== BufferType.CHANNEL) {
 				throw new Error("Not in a channel");
 			}

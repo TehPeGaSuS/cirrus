@@ -1491,6 +1491,15 @@ export default class App extends Component {
 
 		this.setState((state) => State.handleMessage(state, msg, serverID, client));
 
+		// The answer to /names #channel for a channel we're not in
+		let req = client.namesRequested;
+		if (req && msg.command === irc.RPL_NAMREPLY && client.cm(msg.params[2]) === client.cm(req.channel)) {
+			req.names.push(...msg.params[3].split(" ").filter(Boolean));
+		} else if (req && msg.command === irc.RPL_ENDOFNAMES && client.cm(msg.params[1]) === client.cm(req.channel)) {
+			client.namesRequested = null;
+			this.addLocalNotice(`Users in ${req.channel} (${req.names.length}): ${req.names.join(" ")}`);
+		}
+
 		// Leaving a channel, by hand, from another client or by SAPART,
 		// takes it off the list (a kick keeps it, to see why).
 		if (msg.command === "PART" && client.isMyNick(msg.prefix.name)) {
