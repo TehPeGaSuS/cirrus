@@ -1101,37 +1101,10 @@ export default class App extends Component {
 				}
 			}
 		}
-		if (msg.command === "INVITE" && client.isMyNick(msg.params[0])) {
-			msgUnread = Unread.HIGHLIGHT;
-
-			let channel = msg.params[1];
-			let notif = new Notification("Invitation to " + channel, {
-				body: msg.prefix.name + " has invited you to " + channel,
-				requireInteraction: true,
-				tag: "invite,server=" + serverID + ",from=" + msg.prefix.name + ",channel=" + channel,
-				actions: [{
-					action: "accept",
-					title: "Accept",
-				}],
-			});
-			if (notif) {
-				notif.addEventListener("click", (event) => {
-					if (event.action === "accept") {
-						let stored = {
-							name: bufName,
-							server: client.params,
-							receipts: { [ReceiptType.READ]: receiptFromMessage(msg) },
-						};
-						if (this.bufferStore.put(stored)) {
-							this.sendReadReceipt(client, stored);
-						}
-						this.open(channel, serverID);
-					} else {
-						// TODO: scroll to message
-						this.switchBuffer({ server: serverID, name: bufName });
-					}
-				});
-			}
+		// An invite is only coloured in the log (LoungeChat): no highlight,
+		// no notification. Its channel name can be clicked to join.
+		if (msg.command === "INVITE" && client.isMyNick(msg.params[0]) && !isRead) {
+			msgUnread = Unread.MESSAGE;
 		}
 
 		if (msg.command !== "PART" && msg.command !== "QUIT" && msg.command !== irc.RPL_MONONLINE && msg.command !== irc.RPL_MONOFFLINE) {

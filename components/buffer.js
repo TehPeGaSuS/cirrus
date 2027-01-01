@@ -558,7 +558,7 @@ class LogLine extends Component {
 			let channel = msg.params[1];
 			// TODO: instead of checking buffer type, check if invitee is our nick
 			if (buf.type === BufferType.SERVER) {
-				lineClass = "talk";
+				lineClass = "talk highlight";
 				content = html`
 					You have been invited to ${createChannel(channel)} by ${createNick(msg.prefix.name)}
 				`;
