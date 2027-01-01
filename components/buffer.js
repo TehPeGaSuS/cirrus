@@ -1092,15 +1092,18 @@ export default class Buffer extends Component {
 		if (buf.type === BufferType.SERVER && server.isBouncer && !server.bouncerNetID) {
 			children.push(html`<${ProtocolHandlerNagger} bouncerName=${serverName}/>`);
 		}
+		// Also after the MOTD and services' notices, where it's seen
+		let accountNag = null;
 		if (buf.type === BufferType.SERVER && server.status === ServerStatus.REGISTERED && server.settled && server.supportsSASLPlain && !server.account) {
-			children.push(html`
+			accountNag = () => html`
 				<${AccountNagger}
 					server=${server}
 					canRegister=${this.props.canRegister}
 					onAuthClick=${this.props.onAuthClick}
 					onRegisterClick=${this.props.onRegisterClick}
 				/>
-			`);
+			`;
+			children.push(accountNag());
 		}
 
 		let onChannelClick = this.props.onChannelClick;
@@ -1256,6 +1259,9 @@ export default class Buffer extends Component {
 			children.push(createLogLine(msg, continuation));
 		});
 		children.push(createFoldGroup(foldMessages));
+		if (accountNag) {
+			children.push(accountNag());
+		}
 
 		return html`
 			<${UsersContext.Provider} value=${server ? server.users : null}>
