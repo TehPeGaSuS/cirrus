@@ -2474,43 +2474,65 @@ html[data-flat-members] #member-list .member-list-flat {
 #member-list .member-list-grouped ul {
 	overflow: visible;
 }
-/* Header strips in IRCCloud's member-group colours (IRCCloud Android
- * res/values/colors.xml + themes, Apache-2.0): a muted strip with tinted
- * text, one set for light themes and one for dark ones. */
-#member-list .member-group { --strip: #D9E7FF; --strip-text: #666666; }
-#member-list .member-group[data-rank="owner"] { --strip: #FFFFD1; --strip-text: #E7AA00; }
-#member-list .member-group[data-rank="admin"] { --strip: #EDCCFF; --strip-text: #6500A5; }
-#member-list .member-group[data-rank="operator"] { --strip: #FEF2F2; --strip-text: #BA1719; }
-#member-list .member-group[data-rank="halfop"] { --strip: #FFFAF2; --strip-text: #B55900; }
-#member-list .member-group[data-rank="voice"] { --strip: #F4FFED; --strip-text: #25B100; }
+/* Groups in IRCCloud's member-group colours (IRCCloud Android
+ * res/values/colors.xml + themes, Apache-2.0), as in LoungeChat: each whole
+ * group is tinted (half tint, half the list background), with a stripe down
+ * its left edge and a line under it; the header text is in the rank colour.
+ * The last group fills the rest of the list. */
+#member-list .member-group { --tint: #D9E7FF; --edge: #A9C6F5; --tint-text: #4b5563; }
+#member-list .member-group[data-rank="owner"] { --tint: #FFFFD1; --edge: #DDC200; --tint-text: #7A5A00; }
+#member-list .member-group[data-rank="admin"] { --tint: #EDCCFF; --edge: #B966E8; --tint-text: #6500A5; }
+#member-list .member-group[data-rank="operator"] { --tint: #FEF2F2; --edge: #E58A8B; --tint-text: #BA1719; }
+#member-list .member-group[data-rank="halfop"] { --tint: #FFFAF2; --edge: #EBB06A; --tint-text: #9A4B00; }
+#member-list .member-group[data-rank="voice"] { --tint: #F4FFED; --edge: #7CCB62; --tint-text: #1B7A00; }
 
-html:is([data-theme="dark"], [data-palette]) #member-list .member-group { --strip: #2b3854; --strip-text: #88b2dd; }
-html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-rank="owner"] { --strip: #6b5814; --strip-text: #ffebb4; }
-html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-rank="admin"] { --strip: #553384; --strip-text: #c872ff; }
-html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-rank="operator"] { --strip: #843e3e; --strip-text: #f4a9aa; }
-html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-rank="halfop"] { --strip: #684f27; --strip-text: #ffbf82; }
-html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-rank="voice"] { --strip: #335700; --strip-text: #99ff7e; }
+html:is([data-theme="dark"], [data-palette]) #member-list .member-group { --tint: #2b3854; --tint-text: #b5d0ee; }
+html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-rank="owner"] { --tint: #6b5814; --tint-text: #ffebb4; }
+html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-rank="admin"] { --tint: #553384; --tint-text: #e6bfff; }
+html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-rank="operator"] { --tint: #843e3e; --tint-text: #ffd0d0; }
+html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-rank="halfop"] { --tint: #684f27; --tint-text: #ffd9b0; }
+html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-rank="voice"] { --tint: #335700; --tint-text: #b4ffa0; }
+html:is([data-theme="dark"], [data-palette]) #member-list .member-group { --edge: color-mix(in srgb, var(--tint-text) 45%, var(--tint)); }
 @media (prefers-color-scheme: dark) {
-	html:not([data-theme]) #member-list .member-group { --strip: #2b3854; --strip-text: #88b2dd; }
-	html:not([data-theme]) #member-list .member-group[data-rank="owner"] { --strip: #6b5814; --strip-text: #ffebb4; }
-	html:not([data-theme]) #member-list .member-group[data-rank="admin"] { --strip: #553384; --strip-text: #c872ff; }
-	html:not([data-theme]) #member-list .member-group[data-rank="operator"] { --strip: #843e3e; --strip-text: #f4a9aa; }
-	html:not([data-theme]) #member-list .member-group[data-rank="halfop"] { --strip: #684f27; --strip-text: #ffbf82; }
-	html:not([data-theme]) #member-list .member-group[data-rank="voice"] { --strip: #335700; --strip-text: #99ff7e; }
+	html:not([data-theme]) #member-list .member-group { --tint: #2b3854; --tint-text: #b5d0ee; }
+	html:not([data-theme]) #member-list .member-group[data-rank="owner"] { --tint: #6b5814; --tint-text: #ffebb4; }
+	html:not([data-theme]) #member-list .member-group[data-rank="admin"] { --tint: #553384; --tint-text: #e6bfff; }
+	html:not([data-theme]) #member-list .member-group[data-rank="operator"] { --tint: #843e3e; --tint-text: #ffd0d0; }
+	html:not([data-theme]) #member-list .member-group[data-rank="halfop"] { --tint: #684f27; --tint-text: #ffd9b0; }
+	html:not([data-theme]) #member-list .member-group[data-rank="voice"] { --tint: #335700; --tint-text: #b4ffa0; }
+	html:not([data-theme]) #member-list .member-group { --edge: color-mix(in srgb, var(--tint-text) 45%, var(--tint)); }
 }
 
+#member-list .member-list-grouped {
+	display: flex;
+	flex-direction: column;
+}
+#member-list .member-group {
+	flex: none;
+	padding-bottom: 4px;
+	--group-bg: color-mix(in srgb, var(--tint) 50%, var(--main-background));
+	background: var(--group-bg);
+	border-left: 3px solid var(--edge);
+	border-bottom: 1px solid var(--edge);
+}
+/* Only the last group (normal users) fills what's left. */
+#member-list .member-group:last-child {
+	flex: 1 0 auto;
+	border-bottom: 0;
+}
+#member-list .member-group li a:hover {
+	background: color-mix(in srgb, var(--main-color) 10%, var(--group-bg));
+}
 #member-list .member-group-header {
 	display: flex;
 	justify-content: space-between;
 	gap: 12px;
-	margin-top: 4px;
-	padding: 5px 12px;
+	padding: 6px 10px 3px;
 	font-size: 0.72rem;
 	font-weight: 700;
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
-	color: var(--strip-text);
-	background: var(--strip);
+	color: var(--tint-text);
 }
 /* The group header already shows the symbol. */
 #member-list .member-group .membership {
