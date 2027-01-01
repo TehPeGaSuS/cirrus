@@ -1518,31 +1518,31 @@ html[data-no-format-quotes] #buffer .fmt-quote {
 
 /* mIRC formatting (lib/ansi.js parse, lib/format.js). Colours come in as
  * --irc-fg/--irc-bg on the span; data-no-format-colors neutralises it all. */
-:is(#buffer, #buffer-header, .composer-preview) .irc-bold { font-weight: bold; }
-:is(#buffer, #buffer-header, .composer-preview) .irc-italic { font-style: italic; }
-:is(#buffer, #buffer-header, .composer-preview) .irc-underline { text-decoration: underline; }
-:is(#buffer, #buffer-header, .composer-preview) .irc-strike { text-decoration: line-through; }
-:is(#buffer, #buffer-header, .composer-preview) .irc-underline.irc-strike { text-decoration: underline line-through; }
-:is(#buffer, #buffer-header, .composer-preview) .irc-mono { font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; }
-:is(#buffer, #buffer-header, .composer-preview) .irc-fg { color: var(--irc-fg, currentColor); }
+:is(#buffer, #buffer-header, .composer-preview, .formatter-sample) .irc-bold { font-weight: bold; }
+:is(#buffer, #buffer-header, .composer-preview, .formatter-sample) .irc-italic { font-style: italic; }
+:is(#buffer, #buffer-header, .composer-preview, .formatter-sample) .irc-underline { text-decoration: underline; }
+:is(#buffer, #buffer-header, .composer-preview, .formatter-sample) .irc-strike { text-decoration: line-through; }
+:is(#buffer, #buffer-header, .composer-preview, .formatter-sample) .irc-underline.irc-strike { text-decoration: underline line-through; }
+:is(#buffer, #buffer-header, .composer-preview, .formatter-sample) .irc-mono { font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; }
+:is(#buffer, #buffer-header, .composer-preview, .formatter-sample) .irc-fg { color: var(--irc-fg, currentColor); }
 
 /* Readability: senders pick colours for their own background. Clamp the
  * lightness (keeping hue and chroma) when there is no explicit background
  * from the sender: dark colours get lighter on dark themes, light colours
  * get darker on light themes. Browsers without relative colour syntax keep
  * the colour above as-is. */
-html:not([data-no-format-colors]) :is(#buffer, #buffer-header, .composer-preview) .irc-fg:not(.irc-bg) {
+html:not([data-no-format-colors]) :is(#buffer, #buffer-header, .composer-preview, .formatter-sample) .irc-fg:not(.irc-bg) {
 	color: oklch(from var(--irc-fg, currentColor) min(l, 0.6) c h);
 }
-html:is([data-theme="dark"], [data-palette]):not([data-no-format-colors]) :is(#buffer, #buffer-header, .composer-preview) .irc-fg:not(.irc-bg) {
+html:is([data-theme="dark"], [data-palette]):not([data-no-format-colors]) :is(#buffer, #buffer-header, .composer-preview, .formatter-sample) .irc-fg:not(.irc-bg) {
 	color: oklch(from var(--irc-fg, currentColor) max(l, 0.7) c h);
 }
 @media (prefers-color-scheme: dark) {
-	html:not([data-theme], [data-no-format-colors]) :is(#buffer, #buffer-header, .composer-preview) .irc-fg:not(.irc-bg) {
+	html:not([data-theme], [data-no-format-colors]) :is(#buffer, #buffer-header, .composer-preview, .formatter-sample) .irc-fg:not(.irc-bg) {
 		color: oklch(from var(--irc-fg, currentColor) max(l, 0.7) c h);
 	}
 }
-:is(#buffer, #buffer-header, .composer-preview) .irc-bg { background-color: var(--irc-bg, transparent); }
+:is(#buffer, #buffer-header, .composer-preview, .formatter-sample) .irc-bg { background-color: var(--irc-bg, transparent); }
 html[data-no-format-colors] :is(#buffer, #buffer-header) :is(.irc-bold, .irc-italic, .irc-underline, .irc-strike, .irc-mono, .irc-fg, .irc-bg) {
 	font: inherit;
 	text-decoration: none;
@@ -1741,6 +1741,98 @@ html[data-no-mention-colors] #buffer .mention {
 	background: transparent;
 	color: var(--main-color);
 }
+/* The style at the caret (or the kept one): an accent border, as Reverse
+   is a filled box also when it is off. */
+.formatter-style.on, .formatter-style.on:hover {
+	border: 2px solid var(--button-background);
+	background: color-mix(in srgb, var(--button-background) 25%, transparent);
+}
+.formatter-style.m { font-family: monospace; }
+.formatter-rev {
+	padding: 0 4px;
+	border-radius: 3px;
+	background: var(--main-color);
+	color: var(--main-background);
+}
+.formatter-swatch.on {
+	outline: 2px solid var(--main-color);
+	outline-offset: 2px;
+}
+.formatter-dot {
+	display: inline-block;
+	width: 9px;
+	height: 9px;
+	margin-left: 6px;
+	border-radius: 50%;
+	border: 1px solid rgba(127, 127, 127, 0.7);
+	vertical-align: middle;
+}
+.formatter-close {
+	position: absolute;
+	top: -12px;
+	right: -10px;
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	border-radius: 50%;
+	border: 1px solid var(--sidebar-background);
+	background: var(--main-background);
+	color: var(--main-color);
+	font-size: 16px;
+	line-height: 1;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+.formatter-foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 12px;
+	margin-top: 8px;
+	font-size: 0.85em;
+}
+.formatter-foot .formatter-more {
+	margin-top: 0;
+}
+.formatter-keep {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-left: auto;
+	cursor: pointer;
+}
+.formatter-reset {
+	padding: 3px 10px;
+	font-size: inherit;
+}
+.formatter-sample {
+	margin-top: 8px;
+	padding: 6px 8px;
+	border-radius: 6px;
+	border: 1px solid var(--sidebar-background);
+	font-size: 0.9em;
+	overflow-wrap: anywhere;
+}
+/* A dot on the A button while a style is kept. */
+#composer-format {
+	position: relative;
+}
+#composer-format.sticky::after {
+	content: "";
+	position: absolute;
+	right: 4px;
+	bottom: 4px;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--button-background);
+}
+/* The kept style, previewed in the input. */
+#composer textarea.sty-b { font-weight: 700; }
+#composer textarea.sty-i { font-style: italic; }
+#composer textarea.sty-u { text-decoration: underline; }
+#composer textarea.sty-s { text-decoration: line-through; }
+#composer textarea.sty-u.sty-s { text-decoration: underline line-through; }
+#composer textarea.sty-m { font-family: monospace; }
 @media (pointer: coarse) {
 	#composer-format, .formatter-style {
 		width: 44px;

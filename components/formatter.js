@@ -1,5 +1,7 @@
 import { html, Component } from "../lib/index.js";
 import { COLORS } from "../lib/ansi.js";
+import formatMessage from "../lib/format.js";
+import { codes, isEmpty } from "../lib/format-style.js";
 
 // mIRC control codes, see https://modern.ircdocs.horse/formatting.html
 export const FORMAT = {
@@ -26,24 +28,35 @@ function colorName(i) {
 	return i < BASE_NAMES.length ? `${i} (${BASE_NAMES[i]})` : String(i);
 }
 
-// IRCCloud-style formatting panel shown above the composer. It only picks
-// what to apply; the composer inserts the codes (see Composer.applyFormat).
+// Formatting panel above the composer. The buttons and swatches show the
+// style in effect at the caret (or of the selection), and clicking one turns
+// it on or off there; with "Keep for next messages" they edit the kept style
+// instead, which goes in front of everything sent. The composer does the
+// editing (Composer.changeStyle).
 export default class Formatter extends Component {
 	state = { target: "fg", more: false };
 
 	render() {
-		let { onFormat, onColor } = this.props;
-		let swatch = (i) => html`
-			<button
-				type="button"
-				class="formatter-swatch"
-				style="background: ${COLORS[i]}"
-				title=${"Colour " + colorName(i)}
-				aria-label=${"Colour " + colorName(i)}
-				onMouseDown=${(event) => event.preventDefault()}
-				onClick=${() => onColor(i, this.state.target)}
-			></button>
-		`;
+		let { cur, keep, onStyle, onReset, onKeep, onClose } = this.props;
+		let target = this.state.target;
+		let chosen = target === "fg" ? cur.fg : cur.bg;
+		// onMouseDown preventDefault keeps the text selection in the input.
+		let keepFocus = (event) => event.preventDefault();
+		let swatch = (i) => {
+			let label = (target === "fg" ? "Text colour " : "Background colour ") + colorName(i);
+			return html`
+				<button
+					type="button"
+					class="formatter-swatch ${chosen === i ? "on" : ""}"
+					style="background: ${COLORS[i]}"
+					title=${label}
+					aria-label=${label}
+					aria-pressed=${chosen === i}
+					onMouseDown=${keepFocus}
+					onClick=${() => onStyle({ [target]: chosen === i ? null : i })}
+				></button>
+			`;
+		};
 		let base = [];
 		for (let i = 0; i < 16; i++) {
 			base.push(swatch(i));
@@ -56,34 +69,47 @@ export default class Formatter extends Component {
 			}
 			extended = html`<div class="formatter-swatches extended">${swatches}</div>`;
 		}
-		// onMouseDown preventDefault keeps the text selection in the input.
-		let keep = (event) => event.preventDefault();
-		let styleButton = (name, label, title, cls) => html`
-			<button type="button" class="formatter-style ${cls}" title=${title} aria-label=${title}
-				onMouseDown=${keep} onClick=${() => onFormat(name)}>${label}</button>
+		let styleButton = (key, label, title, cls) => html`
+			<button type="button" class="formatter-style ${cls} ${cur[key] ? "on" : ""}" title=${title} aria-label=${title}
+				aria-pressed=${Boolean(cur[key])} onMouseDown=${keepFocus} onClick=${() => onStyle({ [key]: !cur[key] })}>${label}</button>
 		`;
+		let dot = (n) => n !== null && n !== undefined ? html`<span class="formatter-dot" style="background: ${COLORS[n]}"></span>` : null;
+		let sample = null;
+		if (keep && !isEmpty(cur)) {
+			sample = html`<div class="formatter-sample">${formatMessage(codes(cur) + "This is how your messages look", () => {})}</div>`;
+		}
 		return html`
 			<div class="formatter" role="dialog" aria-label="Text formatting">
+				<button type="button" class="formatter-close" title="Close (Esc)" aria-label="Close"
+					onMouseDown=${keepFocus} onClick=${onClose}>×</button>
 				<div class="formatter-row">
-					${styleButton("bold", "B", "Bold (Ctrl+B)", "b")}
-					${styleButton("italic", "I", "Italic (Ctrl+I)", "i")}
-					${styleButton("underline", "U", "Underline (Ctrl+U)", "u")}
-					${styleButton("strike", "S", "Strikethrough", "s")}
-					${styleButton("mono", "M", "Monospace", "m")}
-					${styleButton("reverse", "R", "Reverse colours", "r")}
-					${styleButton("reset", "⌀", "Clear formatting (Ctrl+O)", "reset")}
+					${styleButton("b", "B", "Bold (Ctrl+B)", "b")}
+					${styleButton("i", "I", "Italic (Ctrl+I)", "i")}
+					${styleButton("u", "U", "Underline (Ctrl+U)", "u")}
+					${styleButton("s", "S", "Strikethrough", "s")}
+					${styleButton("m", "M", "Monospace", "m")}
+					${styleButton("r", html`<span class="formatter-rev">R</span>`, "Reverse colours", "r")}
 					<div class="formatter-tabs" role="tablist">
-						<button type="button" role="tab" aria-selected=${this.state.target === "fg"}
-							onMouseDown=${keep} onClick=${() => this.setState({ target: "fg" })}>Text</button>
-						<button type="button" role="tab" aria-selected=${this.state.target === "bg"}
-							onMouseDown=${keep} onClick=${() => this.setState({ target: "bg" })}>Background</button>
+						<button type="button" role="tab" aria-selected=${target === "fg"}
+							onMouseDown=${keepFocus} onClick=${() => this.setState({ target: "fg" })}>Text${dot(cur.fg)}</button>
+						<button type="button" role="tab" aria-selected=${target === "bg"}
+							onMouseDown=${keepFocus} onClick=${() => this.setState({ target: "bg" })}>Background${dot(cur.bg)}</button>
 					</div>
 				</div>
 				<div class="formatter-swatches">${base}</div>
 				${extended}
-				<button type="button" class="formatter-more" onMouseDown=${keep}
-					onClick=${() => this.setState((s) => ({ more: !s.more }))}
-				>${this.state.more ? "Fewer colours" : "More colours"}</button>
+				<div class="formatter-foot">
+					<button type="button" class="formatter-more" onMouseDown=${keepFocus}
+						onClick=${() => this.setState((s) => ({ more: !s.more }))}
+					>${this.state.more ? "Fewer colours" : "More colours"}</button>
+					<label class="formatter-keep">
+						<input type="checkbox" checked=${keep} onClick=${(event) => onKeep(event.target.checked)}/>
+						Keep for next messages
+					</label>
+					<button type="button" class="formatter-reset" title="Clear formatting (Ctrl+O)"
+						onMouseDown=${keepFocus} onClick=${onReset}>Reset</button>
+				</div>
+				${sample}
 			</div>
 		`;
 	}

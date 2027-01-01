@@ -4,6 +4,9 @@ import Formatter, { FORMAT, FORMAT_CODES_RE } from "./formatter.js";
 import formatMessage from "../lib/format.js";
 import { getDraft, putDraft, addToDraft } from "../lib/drafts.js";
 import debounce from "../lib/debounce.js";
+import { COLORS } from "../lib/ansi.js";
+import { styleAt, setStyle, resetAt, applySticky, isEmpty } from "../lib/format-style.js";
+import * as store from "../store.js";
 
 const uploadIcon = html`
 	<svg width="1em" height="1em" viewBox="0 0 24 24"
@@ -60,12 +63,16 @@ export default class Composer extends Component {
 		historyOpen: false,
 		// "Send as N messages / upload as a file?" prompt: { count } or null.
 		longPrompt: null,
+		// "Keep for next messages": { keep, st } (see lib/format-style.js).
+		sticky: store.stickyFormat.load() || { keep: false, st: {} },
 	};
 	longPressTimer = null;
 	lastTypingSent = 0;
 	longPressStart = null;
 	// Caret position to restore after a formatting insert re-renders.
 	pendingCaret = null;
+	// Selection to restore after the formatting panel rewrote codes: [start, end].
+	pendingSelection = null;
 	textInput = createRef();
 	fileInput = createRef();
 	lastAutocomplete = null;
@@ -234,7 +241,8 @@ export default class Composer extends Component {
 		// Before onSubmit: a command may put new text in the input (/boast)
 		// or switch to another conversation.
 		this.setState({ text: "", formatterOpen: false, suggest: null, historyOpen: false, longPrompt: null });
-		this.submit(text);
+		let sticky = this.state.sticky;
+		this.submit(sticky.keep ? applySticky(text, sticky.st) : text);
 	}
 
 	// Gives the text back if it can't be sent, e.g. while disconnected.
@@ -449,13 +457,6 @@ export default class Composer extends Component {
 		this.insertFormat(code, name === "reset" ? "" : code);
 	}
 
-	applyColor(index, target) {
-		let nn = String(index).padStart(2, "0");
-		// A background needs a foreground: 99 is "default colour".
-		let open = FORMAT.color + (target === "bg" ? "99," + nn : nn);
-		this.insertFormat(open, FORMAT.color);
-	}
-
 	// Grows the textarea with its content, up to 3 lines (then it scrolls).
 	autoGrow() {
 		let el = this.textInput.current;
@@ -481,6 +482,65 @@ export default class Composer extends Component {
 			this.textInput.current.setSelectionRange(this.pendingCaret, this.pendingCaret);
 			this.pendingCaret = null;
 		}
+		if (this.pendingSelection && this.textInput.current) {
+			this.textInput.current.setSelectionRange(...this.pendingSelection);
+			this.pendingSelection = null;
+		}
+	}
+
+	// The style the formatting panel shows: the kept one, or the one at the
+	// caret / of the selection.
+	currentStyle() {
+		if (this.state.sticky.keep) {
+			return this.state.sticky.st;
+		}
+		let input = this.textInput.current;
+		let text = this.state.text;
+		let start = input ? input.selectionStart ?? text.length : text.length;
+		let end = input ? input.selectionEnd ?? start : start;
+		return styleAt(text, start, end).st;
+	}
+
+	putSticky(sticky) {
+		store.stickyFormat.put(sticky.keep ? sticky : null);
+		this.setState({ sticky });
+	}
+
+	// A button or swatch in the formatting panel: patch is e.g. { b: true }
+	// or { fg: 4 } (null takes the colour off).
+	changeStyle(patch) {
+		if (this.state.sticky.keep) {
+			this.putSticky({ keep: true, st: { ...this.state.sticky.st, ...patch } });
+			return;
+		}
+		let input = this.textInput.current;
+		if (!input) {
+			return;
+		}
+		let text = this.state.text;
+		let at = styleAt(text, input.selectionStart ?? text.length, input.selectionEnd ?? text.length);
+		let next = setStyle(text, at, { ...at.st, ...patch });
+		this.pendingSelection = [next.start, next.end];
+		this.setState({ text: next.value });
+		input.focus();
+	}
+
+	resetStyle() {
+		if (this.state.sticky.keep) {
+			this.putSticky({ keep: true, st: {} });
+			return;
+		}
+		let input = this.textInput.current;
+		if (!input) {
+			return;
+		}
+		let text = this.state.text;
+		let next = resetAt(text, input.selectionStart ?? text.length, input.selectionEnd ?? text.length);
+		if (next) {
+			this.pendingSelection = [next.start, next.end];
+			this.setState({ text: next.value });
+		}
+		input.focus();
 	}
 
 	handleInputKeyDown(event) {
@@ -917,6 +977,13 @@ export default class Composer extends Component {
 		document.addEventListener("click", this.handleDocumentClick);
 		window.addEventListener("keydown", this.handleWindowKeyDown);
 		window.addEventListener("paste", this.handleWindowPaste);
+		// The formatting panel shows the style at the caret.
+		this.handleSelectionChange = () => {
+			if (this.state.formatterOpen && !this.state.sticky.keep && document.activeElement === this.textInput.current) {
+				this.forceUpdate();
+			}
+		};
+		document.addEventListener("selectionchange", this.handleSelectionChange);
 		window.addEventListener("pagehide", this.saveDraft);
 		document.addEventListener("visibilitychange", this.saveDraft);
 		this.autoGrow();
@@ -926,6 +993,7 @@ export default class Composer extends Component {
 		document.removeEventListener("click", this.handleDocumentClick);
 		window.removeEventListener("keydown", this.handleWindowKeyDown);
 		window.removeEventListener("paste", this.handleWindowPaste);
+		document.removeEventListener("selectionchange", this.handleSelectionChange);
 		window.removeEventListener("pagehide", this.saveDraft);
 		document.removeEventListener("visibilitychange", this.saveDraft);
 		this.unmounted = true;
@@ -951,6 +1019,21 @@ export default class Composer extends Component {
 			classes.push("dragging");
 		}
 		let className = classes.join(" ");
+
+		// The kept style, previewed in the input itself (not while empty).
+		let inputStyle = "";
+		let inputClass = "";
+		let sticky = this.state.sticky;
+		if (sticky.keep && !isEmpty(sticky.st) && this.state.text) {
+			let st = sticky.st;
+			let fg = st.fg !== null && st.fg !== undefined ? COLORS[st.fg] : null;
+			let bg = st.bg !== null && st.bg !== undefined ? COLORS[st.bg] : null;
+			if (st.r) {
+				[fg, bg] = [bg || "var(--main-background)", fg || "var(--main-color)"];
+			}
+			inputClass = ["b", "i", "u", "s", "m"].filter((k) => st[k]).map((k) => "sty-" + k).join(" ");
+			inputStyle = (fg ? `color: ${fg};` : "") + (bg ? `background: ${bg};` : "");
+		}
 
 		let placeholder = "Type a message";
 		if (this.props.commandOnly) {
@@ -1013,7 +1096,7 @@ export default class Composer extends Component {
 			<button
 				type="button"
 				id="composer-format"
-				class=${this.state.formatterOpen ? "active" : ""}
+				class="${this.state.formatterOpen ? "active" : ""} ${this.state.sticky.keep && !isEmpty(this.state.sticky.st) ? "sticky" : ""}"
 				title="Formatting (Ctrl+K for colours)"
 				aria-label="Formatting"
 				aria-expanded=${this.state.formatterOpen}
@@ -1049,8 +1132,15 @@ export default class Composer extends Component {
 		if (this.state.formatterOpen) {
 			formatter = html`
 				<${Formatter}
-					onFormat=${(name) => this.applyFormat(name)}
-					onColor=${(index, target) => this.applyColor(index, target)}
+					cur=${this.currentStyle()}
+					keep=${this.state.sticky.keep}
+					onStyle=${(patch) => this.changeStyle(patch)}
+					onReset=${() => this.resetStyle()}
+					onKeep=${(keep) => this.putSticky({ keep, st: keep ? this.state.sticky.st : {} })}
+					onClose=${() => {
+						this.setState({ formatterOpen: false });
+						this.textInput.current?.focus();
+					}}
 				/>
 			`;
 		}
@@ -1202,6 +1292,8 @@ export default class Composer extends Component {
 						}
 					}}
 					ref=${this.textInput}
+					class=${inputClass}
+					style=${inputStyle}
 					value=${this.state.text}
 					autocomplete="off"
 					placeholder=${placeholder}

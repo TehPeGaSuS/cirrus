@@ -40,6 +40,8 @@ export const bufferSettings = new Item("bufferSettings");
 export const ignores = new Item("ignores");
 // Unsent text per conversation, see lib/drafts.js.
 export const drafts = new Item("drafts");
+// Formatting panel "Keep for next messages": { keep, st }.
+export const stickyFormat = new Item("stickyFormat");
 // Emoji picker: the last tab used and recent emoticons, see components/emoji.js.
 export const emojiTab = new Item("emojiTab");
 export const recentEmoticons = new Item("recentEmoticons");
