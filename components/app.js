@@ -1237,12 +1237,12 @@ export default class App extends Component {
 		client.debug = this.debug;
 
 		this.clients.set(serverID, client);
-		this.setServerState(serverID, { status: client.status });
+		this.setServerState(serverID, client.status === Client.Status.REGISTERED ? { status: client.status } : { status: client.status, settled: false });
 
 		let errorID = null;
 
 		client.addEventListener("status", () => {
-			this.setServerState(serverID, { status: client.status });
+			this.setServerState(serverID, client.status === Client.Status.REGISTERED ? { status: client.status } : { status: client.status, settled: false });
 			switch (client.status) {
 			case Client.Status.DISCONNECTED:
 				this.setServerState(serverID, { account: null });
@@ -1671,6 +1671,9 @@ export default class App extends Component {
 					params: [join.join(",")],
 				});
 			}
+			// The server answers the PING after the JOINs (and their topics
+			// and names): only then the "You're not logged in" line shows.
+			client.ping().then(() => this.setServerState(serverID, { settled: true }), () => {});
 
 			let serverHost = bouncerNetwork ? bouncerNetwork.host : "";
 			if (this.autoOpenURL && serverHost === this.autoOpenURL.host) {
