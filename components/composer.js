@@ -2,7 +2,7 @@ import { EmojiButton, EmojiPicker, hasFinePointer } from "./emoji.js";
 import { html, Component, createRef } from "../lib/index.js";
 import Formatter, { FORMAT, FORMAT_CODES_RE } from "./formatter.js";
 import formatMessage from "../lib/format.js";
-import { getDraft, putDraft, addToDraft } from "../lib/drafts.js";
+import { getDraft, putDraft, addToDraft, getSentLines, putSentLines } from "../lib/drafts.js";
 import debounce from "../lib/debounce.js";
 import { COLORS } from "../lib/ansi.js";
 import { styleAt, setStyle, resetAt, applySticky, isEmpty } from "../lib/format-style.js";
@@ -199,12 +199,19 @@ export default class Composer extends Component {
 		this.setState({ text: input.value });
 	}
 
-	pushHistory(id, text) {
+	// This conversation's sent lines, loaded from the browser the first time
+	getHistory(id) {
 		let history = this.history.get(id);
 		if (!history) {
-			history = [];
+			let key = id === this.props.buffer?.id ? this.props.draftKey : null;
+			history = [...getSentLines(key)];
 			this.history.set(id, history);
 		}
+		return history;
+	}
+
+	pushHistory(id, text) {
+		let history = this.getHistory(id);
 		if (history[history.length - 1] !== text) {
 			history.push(text);
 		}
@@ -212,6 +219,9 @@ export default class Composer extends Component {
 			history.splice(0, history.length - this.maxHistoryLen);
 		}
 		this.historyNav.delete(id);
+		if (id === this.props.buffer?.id) {
+			putSentLines(this.props.draftKey, history);
+		}
 	}
 
 	handleSubmit(event) {
@@ -297,7 +307,7 @@ export default class Composer extends Component {
 			return;
 		}
 
-		let history = this.history.get(buffer.id) || [];
+		let history = this.getHistory(buffer.id);
 		if (history.length === 0) {
 			return;
 		}
@@ -1194,7 +1204,7 @@ export default class Composer extends Component {
 
 		let historyPopup = null;
 		if (this.state.historyOpen) {
-			let entries = (this.props.buffer && this.history.get(this.props.buffer.id)) || [];
+			let entries = this.props.buffer ? this.getHistory(this.props.buffer.id) : [];
 			entries = entries.slice(-10).reverse();
 			historyPopup = html`
 				<ul class="composer-suggest composer-history" role="listbox" aria-label="Sent messages">
