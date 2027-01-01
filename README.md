@@ -34,10 +34,12 @@ See `npm start -- -h` for a list of options.
 
 ### Production build
 
-Optionally, [Parcel] can be used to build a minified version of gamja.
+Optionally, [Parcel] can be used to build a minified version of gamja, in
+`dist/`:
 
-    npm install --include=dev
-    npm run build
+    make        # = npm ci --no-audit --no-fund && npm run build
+
+Run it again after each `git pull`, then reload the page with Ctrl+Shift+R.
 
 ## Configuration
 
