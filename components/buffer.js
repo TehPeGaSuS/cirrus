@@ -433,6 +433,12 @@ class LogLine extends Component {
 				<span class="ev-arrow">← </span>${createNick(msg.prefix.name)}<span class="ev-short"> quit</span>${userHost(msg.prefix)}<span class="ev-long"> has quit</span>${eventReason(msg.params[0], onChannelClick)}
 			`;
 			break;
+		case "CHGHOST":
+			content = html`${createNick(msg.prefix.name)} changed host to ${msg.params[0] + "@" + msg.params[1]}`;
+			break;
+		case "ACCOUNT":
+			content = msg.params[0] === "*" ? html`${createNick(msg.prefix.name)} logged out of their account` : html`${createNick(msg.prefix.name)} logged in as ${msg.params[0]}`;
+			break;
 		case "NICK":
 			let newNick = msg.params[0];
 			content = html`
@@ -1197,7 +1203,7 @@ export default class Buffer extends Component {
 		buf.messages.forEach((msg) => {
 			let sep = [];
 
-			if (settings.bufferEvents === BufferEventsDisplayMode.HIDE && canFoldMessage(msg, server)) {
+			if (settings.bufferEvents === BufferEventsDisplayMode.HIDE && (canFoldMessage(msg, server) || msg.command === "CHGHOST" || msg.command === "ACCOUNT")) {
 				return;
 			}
 

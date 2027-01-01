@@ -1450,9 +1450,17 @@ export default class App extends Component {
 			}
 			return [];
 		case "AWAY":
-		case "SETNAME":
 		case "CHGHOST":
 		case "ACCOUNT":
+			// Shown in the channels we share with them, as a QUIT would be
+			// (LoungeChat); our own go nowhere.
+			if (chatHistoryBatch || client.isMyNick(msg.prefix.name)) {
+				return [];
+			}
+			return [...this.state.buffers.values()]
+				.filter((buf) => buf.server === serverID && buf.type === BufferType.CHANNEL && buf.members.has(msg.prefix.name))
+				.map((buf) => buf.name);
+		case "SETNAME":
 		case "CAP":
 		case "AUTHENTICATE":
 		case "PING":
