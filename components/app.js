@@ -1083,6 +1083,11 @@ export default class App extends Component {
 				if (client.isChannel(bufName)) {
 					title += " in " + bufName;
 				}
+				// Which network, with several open (LoungeChat)
+				let server = this.state.servers.get(serverID);
+				if (server) {
+					title += " · " + getServerName(server, this.state.bouncerNetworks.get(server.bouncerNetID));
+				}
 				let notif = showNotification(title, {
 					body: hideSpoilers(text),
 					requireInteraction: true,
