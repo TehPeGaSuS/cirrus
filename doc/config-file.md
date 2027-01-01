@@ -101,7 +101,9 @@ connected directly to the IRC server.
 ```json
 "avatars": {
 	"allow": ["https://avatars.example.org/"],
-	"anyHttps": false
+	"anyHttps": false,
+	"irccloud": false,
+	"gravatar": false
 }
 ```
 
@@ -110,7 +112,17 @@ connected directly to the IRC server.
   setting. Defaults to `false`: anyone can point their avatar to any website,
   which then sees the IP address of everyone who sees it.
 
-Only `https:` addresses are loaded.
+- `irccloud` (boolean): show IRCCloud users' own IRCCloud avatars, found from
+  their `uid<number>`/`sid<number>` ident (loaded from IRCCloud's CDN) when
+  they have no metadata avatar. **Only turn this on if your network kills
+  fake IRCCloud idents**, otherwise anyone can take an IRCCloud user's face by
+  setting that ident. Defaults to `false`.
+- `gravatar` (boolean): show the Gravatar of an email address found in the
+  real name, a habit some clients cater for. Only the address's SHA-256 hash
+  is sent, to gravatar.com. Defaults to `false`.
+
+Only `https:` addresses are loaded. Each of these, except `allow`, lets
+another website see the IP address of everyone who sees the picture.
 
 ## Branding
 
