@@ -787,19 +787,27 @@ class FoldGroup extends Component {
 			"QUIT": [],
 			"NICK": [],
 			"MODE": [],
+			"REJOIN": [],
 		};
 		msgs.forEach((msg) => {
-			byCommand[msg.command].push(msg);
+			byCommand[msg.rejoined ? "REJOIN" : msg.command].push(msg);
 		});
 
 		let first = true;
 		let content = [];
-		["JOIN", "PART", "QUIT"].forEach((cmd) => {
+		["JOIN", "PART", "QUIT", "REJOIN"].forEach((cmd) => {
 			if (byCommand[cmd].length === 0) {
 				return;
 			}
 
 			let nicks = new Set(byCommand[cmd].map((msg) => msg.prefix.name));
+			if (cmd === "REJOIN") {
+				// "has joined" already says it
+				byCommand["JOIN"].forEach((msg) => nicks.delete(msg.prefix.name));
+				if (nicks.size === 0) {
+					return;
+				}
+			}
 
 			let plural = nicks.size > 1;
 			let action;
@@ -812,6 +820,9 @@ class FoldGroup extends Component {
 				break;
 			case "QUIT":
 				action = plural ? "have quit" : "has quit";
+				break;
+			case "REJOIN":
+				action = plural ? "have rejoined" : "has rejoined";
 				break;
 			}
 
@@ -1159,8 +1170,11 @@ export default class Buffer extends Component {
 			}
 			msgs = mergedMsgs;
 
-			// Filter out PART → JOIN pairs, as well as no-op NICKs from previous step
+			// A PART/QUIT → JOIN pair becomes one "has rejoined" (webchat users
+			// reconnect often; dropping both hid their join), and no-op NICKs
+			// from the previous step go
 			let partIndexes = new Map();
+			let rejoined = new Set();
 			let keep = [];
 			msgs.forEach((msg, i) => {
 				if (msg.command === "PART" || msg.command === "QUIT") {
@@ -1169,14 +1183,15 @@ export default class Buffer extends Component {
 				if (msg.command === "JOIN" && partIndexes.has(msg.prefix.name)) {
 					keep[partIndexes.get(msg.prefix.name)] = false;
 					partIndexes.delete(msg.prefix.name);
-					keep.push(false);
+					rejoined.add(i);
+					keep.push(true);
 				} else if (msg.command === "NICK" && msg.prefix.name === msg.params[0]) {
 					keep.push(false);
 				} else {
 					keep.push(true);
 				}
 			});
-			msgs = msgs.filter((msg, i) => keep[i]);
+			msgs = msgs.map((msg, i) => (rejoined.has(i) ? { ...msg, rejoined: true } : msg)).filter((msg, i) => keep[i]);
 
 			if (msgs.length === 0) {
 				return null;
