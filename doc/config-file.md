@@ -31,6 +31,10 @@ The `server` object configures the IRC server.
   EXTERNAL, `oauth2` to use SASL OAUTHBEARER. Defaults to `optional`.
 - `nick` (string): default nickname. If it contains a `*` character, it will be
   replaced with a random string.
+- `username` (string): fixed username (ident) for everyone, e.g. `webchat`,
+  handy for `*!webchat@host` bans. Defaults to the nickname.
+- `realname` (string): fixed real name for everyone, e.g.
+  `Cirrus webchat user`. Defaults to the nickname.
 - `autoconnect` (boolean): don't display the login UI, immediately connect to
   the server
 - `ping` (number): interval in seconds to send PING commands. Set to 0 to
@@ -68,8 +72,8 @@ lists them, as does Settings under "Ignored users". A bare nick means
   Default `*!%i@%h`. Examples: `*!*@%h` (any ident on that host),
   `~account:%a` (UnrealIRCd account extban; bans every logged-in user if the target has no account, so only use it for registered users). Passing a full mask to `/ban`
   uses it as is.
-- `kickReason`: reason sent with Kick and Kick + ban. Empty (default) sends
-  none.
+- `kickReason`: reason sent with Kick and Kick + ban, and by `/kick` and
+  `/kickban` when no reason is typed. Empty (default) sends none.
 
 ```json
 "banMask": "*!*@%h",

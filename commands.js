@@ -98,6 +98,9 @@ const kick = {
 		let params = [activeChannel, nick];
 		if (args.length > 1) {
 			params.push(args.slice(1).join(" "));
+		} else if (app.config && app.config.kickReason) {
+			// Without a reason the server uses our nick; use the configured one
+			params.push(app.config.kickReason);
 		}
 		getActiveClient(app).send({ command: "KICK", params });
 	},
